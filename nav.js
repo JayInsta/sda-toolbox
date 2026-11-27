@@ -11,6 +11,7 @@
     { label: 'Android Env Setup', file: 'android-setup-studio.html', icon: '🤖' },
     { label: 'App Privacy', file: 'app-privacy-configurator.html', icon: '🔒' },
     { label: 'Approval Request', file: 'approvals.html',                icon: '✅' },
+    { label: 'Ticket Fields',    file: 'ticket-fields.html',            icon: '🧾' },
   ];
 
   /* ── ACTIVE PAGE DETECTION ── */
