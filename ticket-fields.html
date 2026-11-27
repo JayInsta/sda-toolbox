@@ -410,7 +410,7 @@
   <div class="studio-breadcrumb">
     <span>Jira</span>
     <span class="crumb-sep">/</span>
-    <span class="mono">Initial onboarding</span>
+    <span class="mono" id="breadcrumb-tab">Story</span>
   </div>
   <div class="studio-toolbar-spacer"></div>
   <div class="live-badge idle" id="live-badge">
@@ -423,7 +423,7 @@
 
   <div class="intro-card">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <div>Fill in the fields, or paste existing text at the bottom to fill them automatically. Then copy the list into the Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
+    <div>Fill in the fields, or paste existing text at the bottom to fill them automatically. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
   </div>
 
   <div class="layout">
@@ -433,7 +433,7 @@
           <div class="step-num" id="fields-num">01</div>
           <div>
             <div class="step-title">Initial onboarding fields</div>
-            <div class="step-sub">Labels match the Jira ticket exactly</div>
+            <div class="step-sub">These 10 fields fill the Story, QA and Epic lists</div>
           </div>
         </div>
         <div id="fields"></div>
@@ -460,12 +460,13 @@
         <div class="preview-head">
           <div class="step-title">Copy for Jira</div>
         </div>
+        <div class="tabs" role="tablist" id="tabs"></div>
         <div class="preview-body" id="preview" aria-live="polite"></div>
         <div class="preview-checks" id="checks"></div>
         <div class="preview-actions">
           <button type="button" class="btn-primary" id="copy-rich">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span class="lbl">Copy fields</span>
+            <span class="lbl">Copy Story fields</span>
           </button>
           <button type="button" class="btn-ghost" id="copy-text" title="Plain text with * bullets, for Jira’s wiki-markup or text-only editors">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
@@ -528,6 +529,55 @@ var LABEL_MAP = {
   'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl'
 };
 
+/* OUTPUT TEMPLATES — labels, order and placeholders exactly as in the tickets.
+   [label, intake key (null = not collected, always copies its placeholder), text used when empty] */
+var TEMPLATES = {
+  story: { label: 'Story', rows: [
+    ['Store Configuration ID / Whitelabel ID',       'whitelabelId',        '[Enter ID]'],
+    ['Web URL',                                      'webUrl',              '[Enter URL]'],
+    ['Slug Name (Store Configuration Slug)',         'slug',                '[Enter Slug]'],
+    ['Retailer ID / Warehouse ID',                   'warehouseId',         '[Enter ID]'],
+    ['Assets URL Link',                              'assetsUrl',           '[Enter URL]'],
+    ['Warehouse Location ID / Retailer Location ID', 'warehouseLocationId', '[Enter ID]'],
+    ['Partner ID',                                   'partnerId',           '[Enter ID]'],
+    ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
+    ['Launch Date',                                  'launchDate',          '[Enter Date]'],
+    ['Scope Doc URL',                                'scopeDocUrl',         '']
+  ] },
+  qa: { label: 'QA', rows: [
+    ['Banner Name',                                  null,                  '[Enter Banner Name]'],
+    ['Retailer Name',                                null,                  '[Enter Retailer Name]'],
+    ['Slug Name (Store Configuration Slug)',         'slug',                '[Enter Slug]'],
+    ['Store Configuration ID / Whitelabel ID',       'whitelabelId',        '[Enter ID]'],
+    ['Retailer ID / Warehouse ID',                   'warehouseId',         '[Enter ID]'],
+    ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
+    ['Whitelabel URL',                               'webUrl',              '[Enter URL]'],
+    ['Delivery Address',                             null,                  '[Enter Address]'],
+    ['Client Configurations',                        null,                  '[Enter URL]'],
+    ['Assets URL',                                   'assetsUrl',           '']
+  ] },
+  epic: { label: 'Epic', rows: [
+    ['Retailer Name',                                null,                  '[Enter Retailer Name]'],
+    ['Banner Name',                                  null,                  '[Enter Banner Name]'],
+    ['Slack Channel',                                null,                  '[Enter Slack Channel]'],
+    ['Partner Name',                                 null,                  '[Enter Partner Name]'],
+    ['Warehouse ID',                                 'warehouseId',         '[Enter ID]'],
+    ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
+    ['Launch Date',                                  'launchDate',          '[Enter Launch Date]'],
+    ['Label',                                        null,                  '[Enter Label]'],
+    ['CMS Site',                                     null,                  '[provide CMS site for web spin up assets]'],
+    ['Web URL',                                      'webUrl',              '[Enter URL]'],
+    ['Slug',                                         'slug',                '[Enter Slug]'],
+    ['iOS App Account',                              null,                  '[Developer account name]'],
+    ['iOS Testflight URL',                           null,                  '[Testflight URL for iOS App]'],
+    ['Android App Account',                          null,                  '[Developer account name]'],
+    ['Android S3 link',                              null,                  '[S3 Link for the Android App]'],
+    ['Android internal testing link',                null,                  '[Internal test Link for the Android App]'],
+    ['Launch URL',                                   null,                  '[live SFP URL]']
+  ] }
+};
+var TAB = 'story';
+
 var S = {}; FIELDS.forEach(function (f) { S[f[0]] = ''; });
 var dashEdited = false;   // true once the Dashboard URL is typed or pasted by hand
 
@@ -558,10 +608,10 @@ function outValue(k) {
 /* ═════════════════════════════════════════════════════════
    OUTPUT — bold labels; clean list HTML for Jira’s editor
    ═════════════════════════════════════════════════════════ */
-function rows() {
-  return FIELDS.map(function (f) {
-    var val = outValue(f[0]);
-    return { label: f[1], out: val || f[3], filled: !!val, placeholder: f[3] };
+function rows(t) {
+  return TEMPLATES[t || TAB].rows.map(function (r) {
+    var val = r[1] ? outValue(r[1]) : '';
+    return { label: r[0], out: val || r[2], filled: !!val, placeholder: r[2] };
   });
 }
 function toHtml() {
@@ -620,14 +670,27 @@ function update() {
     return '<li><strong>' + esc(r.label) + ':</strong> ' + val + '</li>';
   }).join('') + '</ul>';
 
-  var filled = list.filter(function (r) { return r.filled; }).length;
-  var empty = list.length - filled;
+  var empty = list.filter(function (r) { return !r.filled; }).length;
   $('checks').innerHTML = empty
-    ? '<div class="msg-box mb-blue"><div class="mdot"></div><div>' + empty + ' of ' + list.length + ' fields will copy with their placeholder. You can fill them in Jira later.</div></div>'
-    : '<div class="msg-box mb-info"><div class="mdot"></div><div>Every field is filled in.</div></div>';
+    ? '<div class="msg-box mb-blue"><div class="mdot"></div><div>' + empty + ' of ' + list.length + ' ' + TEMPLATES[TAB].label + ' fields will copy with their placeholder. You can fill them in Jira later.</div></div>'
+    : '<div class="msg-box mb-info"><div class="mdot"></div><div>Every ' + TEMPLATES[TAB].label + ' field is filled in.</div></div>';
+
+  $('tabs').innerHTML = Object.keys(TEMPLATES).map(function (t) {
+    var r = rows(t), n = r.filter(function (x) { return x.filled; }).length;
+    return '<button type="button" role="tab" aria-selected="' + (t === TAB) + '" class="tab' + (t === TAB ? ' active' : '') +
+      '" data-tab="' + t + '">' + TEMPLATES[t].label + '<span class="tab-count">' + n + '/' + r.length + '</span></button>';
+  }).join('');
+  Array.prototype.forEach.call($('tabs').children, function (b) {
+    b.onclick = function () { TAB = b.getAttribute('data-tab'); update(); };
+  });
+  $('copy-rich').querySelector('.lbl').textContent = 'Copy ' + TEMPLATES[TAB].label + ' fields';
+  $('copy-rich').querySelector('.lbl').removeAttribute('data-orig');
+  $('breadcrumb-tab').textContent = TEMPLATES[TAB].label;
+
+  var filled = FIELDS.filter(function (f) { return outValue(f[0]); }).length;
   $('live-badge').className = 'live-badge' + (filled ? '' : ' idle');
-  $('live-badge-text').textContent = filled + ' of ' + list.length + ' filled';
-  $('fields-num').classList.toggle('done', filled === list.length);
+  $('live-badge-text').textContent = filled + ' of ' + FIELDS.length + ' filled';
+  $('fields-num').classList.toggle('done', filled === FIELDS.length);
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -761,7 +824,7 @@ function countCopy() {
 
   $('copy-rich').onclick = function () {
     copyText(toText(), toHtml()).then(function () {
-      flash($('copy-rich')); toast('Fields copied. Paste into the Jira description'); countCopy();
+      flash($('copy-rich')); toast(TEMPLATES[TAB].label + ' fields copied. Paste into the Jira description'); countCopy();
     }).catch(function () { toast('Copy blocked. Try Copy as wiki text'); });
   };
   $('copy-text').onclick = function () {
