@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio · Ticket Fields</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ───────── STUDIO TOKENS (same as Offset calculator) ───────── */
+    :root {
+      color-scheme: dark;
+      --bg-page:    #0a0a0f;
+      --bg-card:    #14141a;
+      --bg-sub:     #0f0f15;
+      --bg-input:   #08080d;
+      --bg-muted:   #1a1a22;
+      --border:     #26262e;
+      --border-hov: #3a3a44;
+      --text-1:     #fafafa;
+      --text-2:     #d4d4d8;
+      --text-3:     #a1a1aa;
+      --text-4:     #71717a;
+      --text-mute:  #52525b;
+      --accent:     #d4ff3a;
+      --accent-h:   #c5f028;
+      --accent-bg:  rgba(212,255,58,0.10);
+      --accent-bd:  rgba(212,255,58,0.30);
+      --on-accent:  #0a0a0f;
+      --success:    #34d399;
+      --success-bg: rgba(52,211,153,0.12);
+      --success-bd: rgba(52,211,153,0.30);
+      --warning:    #fbbf24;
+      --warning-bg: rgba(251,191,36,0.12);
+      --warning-bd: rgba(251,191,36,0.30);
+      --danger:     #f87171;
+      --danger-bg:  rgba(248,113,113,0.12);
+      --danger-bd:  rgba(248,113,113,0.30);
+      --info-bg:    rgba(96,165,250,0.12);
+      --info-bd:    rgba(96,165,250,0.30);
+      --info-text:  #93c5fd;
+
+      --font:  'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono:  'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+    }
+
+    html, body { background: var(--bg-page); color: var(--text-1); }
+    body { font-family: var(--font); -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.5; min-height: 100vh; }
+    button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+    a { color: var(--accent); }
+    code, .mono { font-family: var(--mono); }
+    ::selection { background: var(--accent-bg); color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg-page); }
+    ::-webkit-scrollbar-thumb { background: var(--bg-muted); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-hov); }
+
+    /* ───────── TOOLBAR ───────── */
+    .studio-toolbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(10,10,15,0.78);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      padding: 11px 22px;
+      display: flex; align-items: center; gap: 14px;
+      border-bottom: 1px solid var(--border);
+      height: 54px;
+    }
+    .studio-logo {
+      width: 30px; height: 30px; background: var(--accent); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--on-accent); font-size: 15px; font-weight: 800; flex-shrink: 0;
+      box-shadow: 0 0 16px rgba(212,255,58,0.25);
+    }
+    .studio-toolbar-title { font-size: 14px; font-weight: 600; color: var(--text-1); }
+    .studio-breadcrumb { font-size: 12px; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+    .studio-breadcrumb .crumb-sep { color: var(--text-mute); }
+    .studio-toolbar-spacer { flex: 1; }
+
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      background: rgba(212,255,58,0.08); border: 1px solid rgba(212,255,58,0.2);
+      border-radius: 99px; font-size: 11px; color: var(--accent); font-weight: 500; font-family: var(--mono); white-space: nowrap;
+    }
+    .live-badge.idle { background: var(--warning-bg); border-color: var(--warning-bd); color: var(--warning); }
+    .live-badge.idle .live-dot { background: var(--warning); box-shadow: none; animation: none; }
+    .live-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; box-shadow: 0 0 8px rgba(212,255,58,0.6); }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
+
+    /* ───────── SHELL + TWO-COLUMN LAYOUT ───────── */
+    .studio-shell { max-width: 1220px; margin: 0 auto; padding: 26px 28px 60px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 22px; align-items: start; }
+    .preview-col { position: sticky; top: 72px; }
+
+    /* ───────── INTRO ───────── */
+    .intro-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+      padding: 11px 15px; margin-bottom: 14px; font-size: 12.5px; color: var(--text-3); line-height: 1.6;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .intro-card svg { color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+    .intro-card strong { color: var(--text-1); font-weight: 600; }
+
+    /* ───────── STEP CARD ───────── */
+    .step {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 10px; transition: border-color 0.15s;
+    }
+    .step:hover { border-color: var(--border-hov); }
+    .step:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,255,58,0.10); }
+    .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 7px; background: var(--accent-bg); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+      flex-shrink: 0; font-family: var(--mono);
+    }
+    .step-num.done { background: var(--success-bg); color: var(--success); }
+    .step-title { font-size: 14px; font-weight: 600; color: var(--text-1); }
+    .step-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; line-height: 1.45; }
+    .step-head-right { margin-left: auto; }
+
+    /* ───────── FIELDS / INPUTS ───────── */
+    .field label {
+      display: block; font-size: 10.5px; font-weight: 600; color: var(--text-3);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; font-family: var(--mono);
+    }
+    .field + .field { margin-top: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-ask { display: grid; grid-template-columns: 150px 1fr 190px; gap: 10px; }
+    .grid-2 .field + .field, .grid-ask .field + .field { margin-top: 0; }
+
+    input[type="text"], input[type="url"], input[type="date"], select, textarea {
+      width: 100%; padding: 10px 12px; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-1); outline: none;
+      transition: border-color 0.12s, box-shadow 0.12s; font-family: var(--font);
+    }
+    input[type="date"] { font-family: var(--mono); font-size: 13px; min-height: 41px; cursor: pointer; }
+    textarea { resize: vertical; min-height: 84px; line-height: 1.55; }
+    input::placeholder, textarea::placeholder { color: var(--text-mute); }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,255,58,0.18); }
+    select {
+      appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+    }
+    select option { background: var(--bg-card); color: var(--text-1); }
+    .hidden { display: none !important; }
+
+    .hint { font-size: 11.5px; color: var(--text-4); margin-top: 6px; font-family: var(--mono); }
+    .hint.ok { color: var(--success); }
+    .hint.warn { color: var(--warning); }
+
+    /* ───────── CHIPS (quick picks, impacts) ───────── */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      padding: 6px 11px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-input);
+      color: var(--text-3); font-size: 12px; font-weight: 500; transition: all 0.12s; text-align: left;
+    }
+    .chip:hover { border-color: var(--border-hov); color: var(--text-2); }
+    .chip.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+    .chip.quick { font-family: var(--mono); font-size: 11px; }
+
+    /* ───────── TOGGLE GROUP (priority, ask mode) ───────── */
+    .toggle-group { display: flex; gap: 8px; }
+    .toggle-btn {
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-input);
+      color: var(--text-3); font-size: 13px; font-weight: 500; text-align: center; transition: all 0.12s;
+      user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .toggle-btn:hover { border-color: var(--border-hov); color: var(--text-2); }
+    .toggle-btn .pdot { width: 8px; height: 8px; border-radius: 50%; }
+    .p-low .pdot    { background: var(--info-text); }
+    .p-medium .pdot { background: var(--success); }
+    .p-high .pdot   { background: var(--warning); }
+    .p-urgent .pdot { background: var(--danger); }
+    .toggle-btn.active.p-low    { background: var(--info-bg);    border-color: var(--info-text); color: var(--info-text); }
+    .toggle-btn.active.p-medium { background: var(--success-bg); border-color: var(--success);   color: var(--success); }
+    .toggle-btn.active.p-high   { background: var(--warning-bg); border-color: var(--warning);   color: var(--warning); }
+    .toggle-btn.active.p-urgent { background: var(--danger-bg);  border-color: var(--danger);    color: var(--danger); }
+
+    .seg { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
+    .seg button {
+      padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; font-family: var(--mono);
+      color: var(--text-4); transition: all 0.12s;
+    }
+    .seg button:hover { color: var(--text-2); }
+    .seg button.active { background: var(--accent-bg); color: var(--accent); }
+
+    .toggle-btn.cat { padding: 13px 11px; flex-direction: column; gap: 3px; }
+    .toggle-btn.cat .tb-main { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+    .toggle-btn.cat .tb-sub { font-size: 11px; color: var(--text-4); font-weight: 500; }
+    .toggle-btn.cat.active .tb-sub { color: var(--accent); opacity: 0.75; }
+    .toggle-btn.active:not([class*="p-"]) { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 14px rgba(212,255,58,0.10); }
+    .sub-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    .sub-wrap > label, .details > label.dlabel {
+      display: block; font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase;
+      letter-spacing: 0.06em; margin-bottom: 6px; font-family: var(--mono);
+    }
+    .details { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .details .field + .field { margin-top: 0; }
+    .details .field.wide { grid-column: 1 / -1; }
+
+    .req { color: var(--danger); margin-left: 3px; }
+    input.invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(248,113,113,0.15); }
+    .hint.err { color: var(--danger); }
+    .ask-auto { font-size: 14px; color: var(--text-1); margin-top: 0; }
+
+    .step.required-card { border-color: var(--accent-bd); }
+    .req-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .req-grid .field + .field { margin-top: 0; }
+    .req-grid .field.wide { grid-column: 1 / -1; }
+    .field-label {
+      display: block; font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase;
+      letter-spacing: 0.06em; margin-bottom: 6px; font-family: var(--mono);
+    }
+    details.extras { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; }
+    details.extras[open] { border-color: var(--border-hov); }
+    details.extras > summary { list-style: none; cursor: pointer; padding: 16px 20px; display: flex; align-items: center; gap: 12px; user-select: none; }
+    details.extras > summary::-webkit-details-marker { display: none; }
+    details.extras > summary .chev { margin-left: auto; color: var(--text-4); transition: transform 0.15s; }
+    details.extras[open] > summary .chev { transform: rotate(180deg); }
+    details.extras > summary:hover .step-title { color: var(--accent); }
+    .extras-body { padding: 0 20px 18px; }
+    .extra-sec { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); }
+    .extra-sec:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+    .extra-sec > .field-label { margin-bottom: 8px; }
+    .opt-tag { font-family: var(--mono); font-size: 10px; color: var(--text-4); border: 1px solid var(--border); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+
+    /* ───────── FORMULA STRIP (generated sentence) ───────── */
+    .formula-strip {
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px;
+      font-size: 13px; color: var(--text-2); margin-top: 12px; line-height: 1.6;
+    }
+    .formula-strip .fl { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--text-4); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+    .formula-strip.empty { color: var(--text-mute); font-style: italic; }
+
+    /* ───────── WARN / INFO BOXES ───────── */
+    .msg-box {
+      border-radius: 8px; padding: 10px 13px; font-size: 12.5px; margin-top: 10px;
+      display: flex; gap: 9px; align-items: flex-start; line-height: 1.55;
+    }
+    .msg-box .mdot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: currentColor; }
+    .msg-box strong { font-weight: 700; }
+    .msg-box button.inline {
+      margin-left: 6px; padding: 2px 8px; border-radius: 5px; border: 1px solid currentColor;
+      font-size: 11px; font-weight: 600; font-family: var(--mono);
+    }
+    .mb-info   { background: var(--accent-bg);  border: 1px solid var(--accent-bd);  color: var(--accent); }
+    .mb-warn   { background: var(--warning-bg); border: 1px solid var(--warning-bd); color: var(--warning); }
+    .mb-danger { background: var(--danger-bg);  border: 1px solid var(--danger-bd);  color: var(--danger); }
+    .mb-blue   { background: var(--info-bg);    border: 1px solid var(--info-bd);    color: var(--info-text); }
+
+    /* ───────── LINK ROWS ───────── */
+    .link-row { display: grid; grid-template-columns: 74px 1fr 160px 34px; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .link-type {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-align: center; padding: 4px 6px;
+      border-radius: 99px; background: var(--bg-muted); border: 1px solid var(--border); color: var(--text-4);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .link-type.known { background: var(--accent-bg); border-color: var(--accent-bd); color: var(--accent); }
+    .icon-btn {
+      width: 34px; height: 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input);
+      color: var(--text-4); display: inline-flex; align-items: center; justify-content: center; transition: all 0.12s;
+    }
+    .icon-btn:hover { border-color: var(--danger-bd); color: var(--danger); }
+    .add-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px;
+      border: 1px dashed var(--border-hov); color: var(--text-3); font-size: 12px; font-weight: 500;
+    }
+    .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ───────── PREVIEW PANEL ───────── */
+    .preview-card {
+      background: var(--bg-card); border: 1px solid var(--accent-bd); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 0 26px rgba(212,255,58,0.06);
+    }
+    .preview-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .preview-head .step-title { flex: 1; }
+    .preview-body {
+      padding: 16px 18px; max-height: calc(100vh - 360px); min-height: 200px; overflow: auto;
+      font-size: 13px; line-height: 1.65; color: var(--text-2); background: var(--bg-sub);
+    }
+    .preview-body pre { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--text-2); }
+    .preview-body .rich b { color: var(--text-1); }
+    .preview-body .rich p { margin-bottom: 2px; }
+    .preview-body .rich ul { margin: 2px 0 0 18px; }
+    .preview-body .rich a { color: var(--info-text); }
+    .ph { color: var(--warning); background: var(--warning-bg); border-radius: 3px; padding: 0 2px; }
+
+    .preview-checks { padding: 0 16px 4px; }
+    .preview-checks:empty { display: none; }
+    .preview-actions { display: flex; gap: 8px; padding: 14px 16px 16px; flex-wrap: wrap; }
+    .btn-primary {
+      flex: 1 1 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px; border-radius: 10px; background: var(--accent); color: var(--on-accent);
+      font-size: 14px; font-weight: 700; transition: background 0.12s, transform 0.08s;
+      box-shadow: 0 0 18px rgba(212,255,58,0.18);
+    }
+    .btn-primary:hover { background: var(--accent-h); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary.copied { background: var(--success); }
+    .btn-ghost {
+      flex: 1 1 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input);
+      color: var(--text-3); font-size: 11.5px; font-weight: 600; font-family: var(--mono); transition: all 0.12s; white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: var(--accent-bd); color: var(--accent); }
+    .btn-ghost.copied { border-color: var(--success-bd); color: var(--success); background: var(--success-bg); }
+    .btn-ghost.danger:hover { border-color: var(--danger-bd); color: var(--danger); }
+    .btn-primary svg, .btn-ghost svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 3px 10px;
+      border-radius: 99px; font-family: var(--mono); letter-spacing: 0.02em;
+    }
+    .b-green { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-bd); }
+    .b-amber { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-bd); }
+
+    /* ───────── FOOTER (same as Offset calculator) ───────── */
+    .studio-footer {
+      padding: 18px 28px 22px; text-align: center; font-size: 11px; color: var(--text-4);
+      border-top: 1px solid var(--border); margin-top: 28px;
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+    }
+    .studio-footer .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+    .studio-footer strong { color: var(--text-3); font-weight: 600; }
+    .counter-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 99px; font-family: var(--mono); font-size: 10.5px; color: var(--text-3);
+      transition: opacity 0.35s ease-out, transform 0.35s ease-out, border-color 0.25s, box-shadow 0.25s;
+    }
+    .counter-pill.is-hidden { opacity: 0; transform: translateY(3px); pointer-events: none; }
+    .counter-pill .counter-num { color: var(--accent); font-weight: 700; letter-spacing: -0.02em; }
+    .counter-pill .counter-label { color: var(--text-4); }
+    .counter-pill.bumped { border-color: var(--accent); box-shadow: 0 0 14px rgba(212,255,58,0.18); }
+
+    /* ───────── TOAST ───────── */
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0;
+      background: var(--bg-card); border: 1px solid var(--accent-bd); color: var(--accent);
+      padding: 9px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; font-family: var(--mono);
+      transition: all 0.25s; pointer-events: none; z-index: 100; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, .live-dot { animation: none !important; transition: none !important; }
+    }
+
+    /* ───────── RESPONSIVE ───────── */
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; }
+      .preview-col { position: static; }
+      .preview-body { max-height: none; }
+    }
+    @media (max-width: 640px) {
+      .studio-shell { padding: 18px 14px 40px; }
+      .grid-2, .grid-ask, .req-grid { grid-template-columns: 1fr; }
+      .toggle-group { flex-wrap: wrap; }
+      .toggle-btn { flex: 1 1 40%; }
+      .link-row { grid-template-columns: 1fr 34px; }
+      .link-row .link-type { grid-column: 1 / -1; justify-self: start; }
+      .link-row .link-label { grid-column: 1 / 2; }
+      .studio-toolbar-title, .studio-breadcrumb { display: none; }
+    }
+  
+    /* ───────── TICKET FIELDS ───────── */
+    .use-tags { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
+    .use-tag {
+      font-family: var(--mono); font-size: 9.5px; font-weight: 700; width: 16px; height: 16px; border-radius: 4px;
+      display: inline-flex; align-items: center; justify-content: center; background: var(--bg-muted);
+      color: var(--text-4); border: 1px solid var(--border); letter-spacing: 0;
+    }
+    .use-tag.on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-bd); }
+    .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .fgrid .field + .field { margin-top: 0; }
+    .fgrid .field.wide { grid-column: 1 / -1; }
+    .fgrid .hint { min-height: 0; }
+    .fgrid .hint:empty { display: none; }
+    .tabs { display: flex; gap: 6px; padding: 12px 16px 0; }
+    .tab {
+      flex: 1; padding: 9px 8px; border-radius: 9px 9px 0 0; border: 1px solid var(--border); border-bottom: none;
+      background: var(--bg-input); color: var(--text-3); font-size: 12.5px; font-weight: 600; text-align: center;
+      display: flex; flex-direction: column; gap: 2px; transition: all 0.12s;
+    }
+    .tab:hover { color: var(--text-1); border-color: var(--border-hov); }
+    .tab .tab-count { font-family: var(--mono); font-size: 10.5px; color: var(--text-4); font-weight: 500; }
+    .tab.active { background: var(--bg-sub); color: var(--accent); border-color: var(--accent-bd); }
+    .tab.active .tab-count { color: var(--accent); opacity: 0.8; }
+    .jira-list { margin: 0 0 0 20px; padding: 0; color: var(--text-2); font-size: 13px; line-height: 1.75; }
+    .jira-list li { word-break: break-word; }
+    .jira-list a { color: var(--info-text); }
+    .jira-list .blank { color: var(--text-mute); font-style: italic; font-size: 11.5px; }
+    textarea.quick { min-height: 74px; font-family: var(--mono); font-size: 12px; }
+    .derived { margin-top: 12px; }
+    .derived code { color: var(--accent); word-break: break-all; }
+  </style>
+</head>
+<body>
+
+<header class="studio-toolbar">
+  <div class="studio-logo">J</div>
+  <div class="studio-toolbar-title">Ticket Fields</div>
+  <div class="studio-breadcrumb">
+    <span>Jira tickets</span>
+    <span class="crumb-sep">/</span>
+    <span id="breadcrumb-tab" class="mono">Story</span>
+  </div>
+  <div class="studio-toolbar-spacer"></div>
+  <div class="live-badge idle" id="live-badge">
+    <div class="live-dot"></div>
+    <span id="live-badge-text">0 filled</span>
+  </div>
+</header>
+
+<main class="studio-shell">
+
+  <div class="intro-card">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div>Fill in the retailer details once and copy the field list for the <strong>Story</strong>, <strong>QA</strong> and <strong>Epic</strong> tickets. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
+  </div>
+
+  <div class="layout">
+    <section class="form-col" aria-label="Retailer details">
+
+      <!-- 01 QUICK FILL -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">01</div>
+          <div>
+            <div class="step-title">Quick fill <span class="opt-tag">optional</span></div>
+            <div class="step-sub">Paste a Dashboard URL, a whitelabel URL or an existing ticket’s field list to fill the matching fields</div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="quick">Paste here</label>
+          <textarea id="quick" class="quick" rows="3" spellcheck="false"></textarea>
+        </div>
+        <div class="hint" id="quick-hint"></div>
+      </div>
+
+      <div id="sections"></div>
+    </section>
+
+    <aside class="preview-col" aria-label="Ticket field list">
+      <div class="preview-card">
+        <div class="preview-head">
+          <div class="step-title">Copy for Jira</div>
+        </div>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="preview-body" id="preview" aria-live="polite"></div>
+        <div class="preview-checks" id="checks"></div>
+        <div class="preview-actions">
+          <button type="button" class="btn-primary" id="copy-rich">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="lbl">Copy Story fields</span>
+          </button>
+          <button type="button" class="btn-ghost" id="copy-text" title="Plain text with * bullets, for Jira’s wiki-markup or text-only editors">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+            <span class="lbl">Copy as wiki text</span>
+          </button>
+          <button type="button" class="btn-ghost danger" id="clear-form" title="Clear every field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span class="lbl">Clear</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="studio-footer">
+    <strong>Studio</strong>
+    <div class="dot"></div>
+    <span>Ticket fields</span>
+    <div class="dot"></div>
+    <span>SDA Toolbox</span>
+    <div class="dot"></div>
+    <span class="counter-pill is-hidden" id="visit-pill" title="Total page visits across all users">
+      <span>👁</span><span class="counter-num" id="visit-count">—</span><span class="counter-label">visits</span>
+    </span>
+    <span class="counter-pill is-hidden" id="action-pill" title="Total field lists copied across all users">
+      <span>✨</span><span class="counter-num" id="action-count">—</span><span class="counter-label">copies</span>
+    </span>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═════════════════════════════════════════════════════════
+   FIELDS — every value is entered once. Hints describe the
+   expected format only; no real retailer data is shown.
+   ═════════════════════════════════════════════════════════ */
+var FIELDS = {
+  retailerName:        { label: 'Retailer name' },
+  bannerName:          { label: 'Banner name' },
+  partnerName:         { label: 'Partner name', hint: 'Leave empty to use the retailer name' },
+  partnerId:           { label: 'Partner ID', type: 'id' },
+  warehouseId:         { label: 'Retailer ID / Warehouse ID', type: 'id' },
+  whitelabelId:        { label: 'Store Configuration ID / Whitelabel ID', type: 'id' },
+  warehouseLocationId: { label: 'Warehouse Location ID / Retailer Location ID', type: 'id' },
+  clientConfig:        { label: 'Client configuration', type: 'clientConfig', hint: 'ID or full admin URL' },
+  slug:                { label: 'Slug (Store Configuration Slug)', type: 'slug' },
+  webUrl:              { label: 'Web URL / Whitelabel URL', type: 'url' },
+  deliveryAddress:     { label: 'Delivery address', wide: true },
+  assetsUrl:           { label: 'Assets URL', type: 'url' },
+  scopeDocUrl:         { label: 'Scope doc URL', type: 'url' },
+  cmsSite:             { label: 'CMS site', wide: true },
+  launchDate:          { label: 'Launch date', type: 'date' },
+  launchUrl:           { label: 'Launch URL', type: 'url', hint: 'Live SFP URL' },
+  slackChannel:        { label: 'Slack channel' },
+  label:               { label: 'Label' },
+  iosAccount:          { label: 'iOS app account', hint: 'Developer account name' },
+  iosTestflight:       { label: 'iOS TestFlight URL', type: 'url' },
+  androidAccount:      { label: 'Android app account', hint: 'Developer account name' },
+  androidS3:           { label: 'Android S3 link', type: 'url' },
+  androidInternal:     { label: 'Android internal testing link', type: 'url', wide: true }
+};
+
+var SECTIONS = [
+  { title: 'Retailer',        sub: 'Names used across the tickets',                 fields: ['retailerName', 'bannerName', 'partnerName'] },
+  { title: 'IDs',             sub: 'The Dashboard URL is built from Partner, Warehouse and Whitelabel IDs', fields: ['partnerId', 'warehouseId', 'whitelabelId', 'warehouseLocationId', 'clientConfig'], derived: true },
+  { title: 'Site and links',  sub: 'Web, assets and documents',                     fields: ['slug', 'webUrl', 'assetsUrl', 'scopeDocUrl', 'deliveryAddress', 'cmsSite'] },
+  { title: 'Launch',          sub: 'Fill these in as the launch gets closer',        fields: ['launchDate', 'launchUrl', 'slackChannel', 'label'] },
+  { title: 'Mobile apps',     sub: 'Used on the Epic only',                          fields: ['iosAccount', 'iosTestflight', 'androidAccount', 'androidS3', 'androidInternal'] }
+];
+
+/* Computed values */
+var COMPUTED = {
+  dashboardUrl: { deps: ['partnerId', 'warehouseId', 'whitelabelId'], get: function () {
+    var p = v('partnerId'), w = v('warehouseId'), s = v('whitelabelId');
+    return p && w && s ? 'https://dashboard.instacart.com/partners/' + p + '/warehouses/' + w + '/storefront-onboarding/sites/' + s + '/web' : '';
+  } },
+  clientConfigUrl: { deps: ['clientConfig'], get: function () {
+    var id = clientConfigId();
+    return id ? 'https://admin.instacart.com/admin/partners/client_configurations/' + id + '/edit' : '';
+  } },
+  partnerNameOut: { deps: ['partnerName', 'retailerName'], get: function () { return v('partnerName') || v('retailerName'); } },
+  launchDateOut:  { deps: ['launchDate'], get: function () { return fmtDate(v('launchDate')); } },
+  webUrlOut:      { deps: ['webUrl'], get: function () { return v('webUrl').replace(/\/+$/, ''); } }
+};
+
+/* TEMPLATES — labels, order and placeholders exactly as in the Jira tickets.
+   [label, value key, text used when the value is empty] */
+var TEMPLATES = {
+  story: { label: 'Story', rows: [
+    ['Store Configuration ID / Whitelabel ID',        'whitelabelId',        '[Enter ID]'],
+    ['Web URL',                                       'webUrlOut',           '[Enter URL]'],
+    ['Slug Name (Store Configuration Slug)',          'slug',                '[Enter Slug]'],
+    ['Retailer ID / Warehouse ID',                    'warehouseId',         '[Enter ID]'],
+    ['Assets URL Link',                               'assetsUrl',           '[Enter URL]'],
+    ['Warehouse Location ID / Retailer Location ID',  'warehouseLocationId', '[Enter ID]'],
+    ['Partner ID',                                    'partnerId',           '[Enter ID]'],
+    ['Dashboard URL',                                 'dashboardUrl',        '[Enter URL]'],
+    ['Launch Date',                                   'launchDateOut',       '[Enter Date]'],
+    ['Scope Doc URL',                                 'scopeDocUrl',         '']
+  ] },
+  qa: { label: 'QA', rows: [
+    ['Banner Name',                                   'bannerName',          '[Enter Banner Name]'],
+    ['Retailer Name',                                 'retailerName',        '[Enter Retailer Name]'],
+    ['Slug Name (Store Configuration Slug)',          'slug',                '[Enter Slug]'],
+    ['Store Configuration ID / Whitelabel ID',        'whitelabelId',        '[Enter ID]'],
+    ['Retailer ID / Warehouse ID',                    'warehouseId',         '[Enter ID]'],
+    ['Dashboard URL',                                 'dashboardUrl',        '[Enter URL]'],
+    ['Whitelabel URL',                                'webUrlOut',           '[Enter URL]'],
+    ['Delivery Address',                              'deliveryAddress',     '[Enter Address]'],
+    ['Client Configurations',                         'clientConfigUrl',     '[Enter URL]'],
+    ['Assets URL',                                    'assetsUrl',           '']
+  ] },
+  epic: { label: 'Epic', rows: [
+    ['Retailer Name',                                 'retailerName',        '[Enter Retailer Name]'],
+    ['Banner Name',                                   'bannerName',          '[Enter Banner Name]'],
+    ['Slack Channel',                                 'slackChannel',        '[Enter Slack Channel]'],
+    ['Partner Name',                                  'partnerNameOut',      '[Enter Partner Name]'],
+    ['Warehouse ID',                                  'warehouseId',         '[Enter ID]'],
+    ['Dashboard URL',                                 'dashboardUrl',        '[Enter URL]'],
+    ['Launch Date',                                   'launchDateOut',       '[Enter Launch Date]'],
+    ['Label',                                         'label',               '[Enter Label]'],
+    ['CMS Site',                                      'cmsSite',             '[provide CMS site for web spin up assets]'],
+    ['Web URL',                                       'webUrlOut',           '[Enter URL]'],
+    ['Slug',                                          'slug',                '[Enter Slug]'],
+    ['iOS App Account',                               'iosAccount',          '[Developer account name]'],
+    ['iOS Testflight URL',                            'iosTestflight',       '[Testflight URL for iOS App]'],
+    ['Android App Account',                           'androidAccount',      '[Developer account name]'],
+    ['Android S3 link',                               'androidS3',           '[S3 Link for the Android App]'],
+    ['Android internal testing link',                 'androidInternal',     '[Internal test Link for the Android App]'],
+    ['Launch URL',                                    'launchUrl',           '[live SFP URL]']
+  ] }
+};
+
+/* Labels recognised by Quick fill (from all three tickets) */
+var LABEL_MAP = {
+  'store configuration id / whitelabel id': 'whitelabelId', 'whitelabel id': 'whitelabelId', 'store configuration id': 'whitelabelId',
+  'web url': 'webUrl', 'whitelabel url': 'webUrl',
+  'slug name (store configuration slug)': 'slug', 'slug': 'slug', 'slug name': 'slug',
+  'retailer id / warehouse id': 'warehouseId', 'warehouse id': 'warehouseId', 'retailer id': 'warehouseId',
+  'assets url link': 'assetsUrl', 'assets url': 'assetsUrl',
+  'warehouse location id / retailer location id': 'warehouseLocationId', 'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
+  'partner id': 'partnerId', 'dashboard url': '@dashboard', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
+  'banner name': 'bannerName', 'retailer name': 'retailerName', 'partner name': 'partnerName',
+  'delivery address': 'deliveryAddress', 'client configurations': 'clientConfig', 'client configuration': 'clientConfig',
+  'slack channel': 'slackChannel', 'label': 'label', 'cms site': 'cmsSite',
+  'ios app account': 'iosAccount', 'ios testflight url': 'iosTestflight',
+  'android app account': 'androidAccount', 'android s3 link': 'androidS3', 'android internal testing link': 'androidInternal',
+  'launch url': 'launchUrl'
+};
+
+/* ═════════════════════════════════════════════════════════
+   STATE + HELPERS
+   ═════════════════════════════════════════════════════════ */
+var S = {}; Object.keys(FIELDS).forEach(function (k) { S[k] = ''; });
+var TAB = 'story';
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function v(k) { return (S[k] || '').trim(); }
+function value(key) { return COMPUTED[key] ? COMPUTED[key].get() : v(key); }
+function clientConfigId() {
+  var raw = v('clientConfig'); if (!raw) return '';
+  var m = raw.match(/client_configurations\/(\d+)/) || raw.match(/^(\d+)$/);
+  return m ? m[1] : '';
+}
+function fmtDate(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return '';
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function isUrl(s) { return /^https?:\/\/\S+$/i.test(s); }
+function baseKeys(key) { return COMPUTED[key] ? COMPUTED[key].deps : [key]; }
+
+/* Which tickets use each input field */
+var USES = {};
+Object.keys(TEMPLATES).forEach(function (t) {
+  TEMPLATES[t].rows.forEach(function (r) {
+    baseKeys(r[1]).forEach(function (k) { (USES[k] = USES[k] || {})[t] = true; });
+  });
+});
+
+/* ═════════════════════════════════════════════════════════
+   OUTPUT — clean HTML list for Jira’s editor, * text for wiki
+   ═════════════════════════════════════════════════════════ */
+function rows(t) {
+  return TEMPLATES[t].rows.map(function (r) {
+    var val = value(r[1]);
+    return { label: r[0], value: val, out: val || r[2], filled: !!val, placeholder: r[2] };
+  });
+}
+function lineText(r) { return r.out ? r.label + ': ' + r.out : r.label + ':'; }
+
+/* No styles, no <p> inside <li>, nothing but list + links, so Jira keeps
+   exactly one bullet per line with no extra spacing. */
+function toHtml(t) {
+  return '<ul>' + rows(t).map(function (r) {
+    var val = r.filled && isUrl(r.out) ? '<a href="' + esc(r.out) + '">' + esc(r.out) + '</a>' : esc(r.out);
+    return '<li>' + esc(r.label) + ':' + (r.out ? ' ' + val : '') + '</li>';
+  }).join('') + '</ul>';
+}
+function toText(t) { return rows(t).map(function (r) { return '* ' + lineText(r); }).join('\n'); }
+
+/* ═════════════════════════════════════════════════════════
+   RENDER
+   ═════════════════════════════════════════════════════════ */
+function renderSections() {
+  $('sections').innerHTML = SECTIONS.map(function (sec, i) {
+    var fields = sec.fields.map(function (k) {
+      var f = FIELDS[k], u = USES[k] || {};
+      var tags = ['story', 'qa', 'epic'].map(function (t) {
+        return u[t] ? '<span class="use-tag" data-tag="' + t + '" title="Used on ' + TEMPLATES[t].label + '">' + TEMPLATES[t].label.charAt(0) + '</span>' : '';
+      }).join('');
+      var input = f.type === 'date'
+        ? '<input type="date" id="f-' + k + '" data-k="' + k + '">'
+        : '<input type="' + (f.type === 'url' ? 'url' : 'text') + '" id="f-' + k + '" data-k="' + k + '" autocomplete="off" spellcheck="false"' +
+          (f.type === 'id' ? ' inputmode="numeric"' : '') + '>';
+      return '<div class="field' + (f.wide ? ' wide' : '') + '"><label for="f-' + k + '">' + esc(f.label) +
+        '<span class="use-tags">' + tags + '</span></label>' + input +
+        '<div class="hint" id="h-' + k + '">' + esc(f.hint || '') + '</div></div>';
+    }).join('');
+    var num = (i + 2 < 10 ? '0' : '') + (i + 2);
+    return '<div class="step"><div class="step-header"><div class="step-num" data-sec="' + i + '">' + num + '</div><div>' +
+      '<div class="step-title">' + esc(sec.title) + '</div><div class="step-sub">' + esc(sec.sub) + '</div></div></div>' +
+      '<div class="fgrid">' + fields + '</div>' +
+      (sec.derived ? '<div class="formula-strip derived" id="dash-strip"></div>' : '') + '</div>';
+  }).join('');
+}
+
+function validate(k) {
+  var f = FIELDS[k], val = v(k), h = $('h-' + k), msg = f.hint || '', cls = 'hint';
+  if (val) {
+    if (f.type === 'id' && !/^\d+$/.test(val)) { msg = 'Expected a number'; cls = 'hint warn'; }
+    else if (f.type === 'url' && !isUrl(val)) { msg = 'Should start with https://'; cls = 'hint warn'; }
+    else if (f.type === 'slug' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(val)) { msg = 'Slugs are usually lowercase words joined by hyphens'; cls = 'hint warn'; }
+    else if (f.type === 'clientConfig' && !clientConfigId()) { msg = 'Enter the number or the admin URL'; cls = 'hint warn'; }
+    else if (k === 'partnerName' && !val) { msg = f.hint; }
+  }
+  h.textContent = msg; h.className = cls;
+}
+
+function renderPreview() {
+  var list = rows(TAB);
+  $('preview').innerHTML = '<ul class="jira-list">' + list.map(function (r) {
+    var val;
+    if (r.filled) val = isUrl(r.out) ? '<a href="' + esc(r.out) + '" target="_blank" rel="noopener">' + esc(r.out) + '</a>' : esc(r.out);
+    else if (r.placeholder) val = '<span class="ph">' + esc(r.placeholder) + '</span>';
+    else val = '<span class="blank">(left blank)</span>';
+    return '<li>' + esc(r.label) + ': ' + val + '</li>';
+  }).join('') + '</ul>';
+
+  var empty = list.filter(function (r) { return !r.filled; }).length;
+  $('checks').innerHTML = empty
+    ? '<div class="msg-box mb-blue"><div class="mdot"></div><div>' + empty + ' of ' + list.length + ' fields will copy with their placeholder. You can fill them in Jira later.</div></div>'
+    : '<div class="msg-box mb-info"><div class="mdot"></div><div>Every ' + TEMPLATES[TAB].label + ' field is filled in.</div></div>';
+
+  $('tabs').innerHTML = Object.keys(TEMPLATES).map(function (t) {
+    var r = rows(t), n = r.filter(function (x) { return x.filled; }).length;
+    return '<button type="button" role="tab" aria-selected="' + (t === TAB) + '" class="tab' + (t === TAB ? ' active' : '') +
+      '" data-tab="' + t + '">' + TEMPLATES[t].label + '<span class="tab-count">' + n + '/' + r.length + '</span></button>';
+  }).join('');
+  Array.prototype.forEach.call($('tabs').children, function (b) {
+    b.onclick = function () { TAB = b.getAttribute('data-tab'); update(); };
+  });
+
+  $('copy-rich').querySelector('.lbl').textContent = 'Copy ' + TEMPLATES[TAB].label + ' fields';
+  $('breadcrumb-tab').textContent = TEMPLATES[TAB].label;
+  Array.prototype.forEach.call(document.querySelectorAll('.use-tag'), function (el) {
+    el.classList.toggle('on', el.getAttribute('data-tag') === TAB);
+  });
+
+  var filled = Object.keys(FIELDS).filter(function (k) { return v(k); }).length;
+  $('live-badge').className = 'live-badge' + (filled ? '' : ' idle');
+  $('live-badge-text').textContent = filled + ' of ' + Object.keys(FIELDS).length + ' filled';
+}
+
+function renderDerived() {
+  var d = value('dashboardUrl');
+  var missing = ['partnerId', 'warehouseId', 'whitelabelId'].filter(function (k) { return !v(k); })
+    .map(function (k) { return FIELDS[k].label.split(' / ').pop(); });
+  $('dash-strip').innerHTML = '<span class="fl">Dashboard URL</span>' +
+    (d ? '<code>' + esc(d) + '</code>' : '<span style="color:var(--text-mute)">Needs ' + esc(missing.join(', ')) + '</span>');
+}
+
+function update() {
+  renderDerived(); renderPreview();
+  SECTIONS.forEach(function (sec, i) {
+    var el = document.querySelector('[data-sec="' + i + '"]');
+    if (el) el.classList.toggle('done', sec.fields.every(function (k) { return k === 'partnerName' || v(k); }));
+  });
+}
+
+/* ═════════════════════════════════════════════════════════
+   QUICK FILL
+   ═════════════════════════════════════════════════════════ */
+function setField(k, val) {
+  S[k] = val; var el = $('f-' + k); if (el) el.value = val; validate(k);
+}
+function parseDashboard(text, filled) {
+  var m = text.match(/partners\/(\d+)\/warehouses\/(\d+)\/storefront-onboarding\/sites\/(\d+)/);
+  if (!m) return;
+  setField('partnerId', m[1]); setField('warehouseId', m[2]); setField('whitelabelId', m[3]);
+  filled.partnerId = filled.warehouseId = filled.whitelabelId = true;
+}
+function toIsoDate(s) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  var d = new Date(s); if (isNaN(d)) return '';
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function quickFill(text) {
+  var filled = {};
+  text.split(/\r?\n/).forEach(function (line) {
+    line = line.replace(/^\s*(?:[*\-•·]|\d+\.)\s*/, '').trim();
+    var m = line.match(/^([^:]{2,70}?):\s*(.*)$/);
+    if (!m || /^https?$/i.test(m[1])) return;
+    var key = LABEL_MAP[m[1].toLowerCase().replace(/\s+/g, ' ').trim()];
+    var val = m[2].trim();
+    if (!key || !val || /^\[.*\]$/.test(val)) return;
+    if (key === '@dashboard') return parseDashboard(val, filled);
+    if (key === 'launchDate') { val = toIsoDate(val); if (!val) return; }
+    if (key === 'webUrl') val = val.replace(/\/+$/, '');
+    setField(key, val); filled[key] = true;
+  });
+  // Bare URLs anywhere in the paste
+  parseDashboard(text, filled);
+  var cc = text.match(/https?:\/\/admin\.instacart\.com\/admin\/partners\/client_configurations\/\d+[^\s]*/);
+  if (cc && !filled.clientConfig) { setField('clientConfig', cc[0]); filled.clientConfig = true; }
+  var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.com\/?/i);
+  if (wl && !filled.webUrl) { setField('webUrl', wl[0].replace(/\/+$/, '')); filled.webUrl = true; }
+
+  var n = Object.keys(filled).length, h = $('quick-hint');
+  if (n) {
+    h.textContent = 'Filled ' + n + ' field' + (n === 1 ? '' : 's') + ': ' + Object.keys(filled).map(function (k) { return FIELDS[k].label.split(' / ').pop(); }).join(', ');
+    h.className = 'hint ok';
+  } else {
+    h.textContent = 'Nothing recognised. Paste lines like “Label: value” or a Dashboard URL.';
+    h.className = 'hint warn';
+  }
+  update();
+}
+
+/* ═════════════════════════════════════════════════════════
+   CLIPBOARD
+   ═════════════════════════════════════════════════════════ */
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2000);
+}
+function flash(btn, text) {
+  var lbl = btn.querySelector('.lbl'); var orig = lbl.textContent;
+  lbl.textContent = text; btn.classList.add('copied');
+  clearTimeout(btn._h); btn._h = setTimeout(function () { btn.classList.remove('copied'); update(); }, 1500);
+  if (btn.id === 'copy-text') btn._h2 = setTimeout(function () { lbl.textContent = orig; }, 1500);
+}
+function fallbackCopy(text) {
+  try {
+    var ta = document.createElement('textarea'); ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  } catch (e) { return false; }
+}
+function copyText(text, html) {
+  if (html && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+    var item = new ClipboardItem({
+      'text/html':  new Blob([html], { type: 'text/html' }),
+      'text/plain': new Blob([text], { type: 'text/plain' })
+    });
+    return navigator.clipboard.write([item]).catch(function () { return copyText(text); });
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(function () { if (!fallbackCopy(text)) throw new Error('copy failed'); });
+  }
+  return fallbackCopy(text) ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+}
+
+/* ═════════════════════════════════════════════════════════
+   USAGE COUNTERS — Abacus (same service as other tools)
+   ═════════════════════════════════════════════════════════ */
+var COUNTER_NS  = 'instacart-sda-toolbox';
+var KEY_VISITS  = 'ticket-fields-visits';
+var KEY_COPIES  = 'ticket-fields-copies';
+var ABACUS_BASE = 'https://abacus.jasoncameron.dev';
+function fmtCount(n) { return n == null ? '—' : Number(n).toLocaleString(); }
+function abacus(endpoint, key) {
+  return fetch(ABACUS_BASE + '/' + endpoint + '/' + COUNTER_NS + '/' + key, { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { return d && typeof d.value === 'number' ? d.value : null; });
+}
+function showCount(pill, numId, val, bump) {
+  if (val == null) return;
+  $(numId).textContent = fmtCount(val);
+  var el = $(pill); el.classList.remove('is-hidden');
+  if (bump) { el.classList.add('bumped'); setTimeout(function () { el.classList.remove('bumped'); }, 900); }
+}
+function initCounters() {
+  abacus('hit', KEY_VISITS).then(function (n) { showCount('visit-pill', 'visit-count', n); }).catch(function () {});
+  abacus('get', KEY_COPIES).then(function (n) { showCount('action-pill', 'action-count', n); }).catch(function () {});
+}
+function countCopy() {
+  abacus('hit', KEY_COPIES).then(function (n) { showCount('action-pill', 'action-count', n, true); }).catch(function () {});
+}
+
+/* ═════════════════════════════════════════════════════════
+   INIT
+   ═════════════════════════════════════════════════════════ */
+(function init() {
+  renderSections();
+  Object.keys(FIELDS).forEach(function (k) {
+    var el = $('f-' + k);
+    var h = function () { S[k] = el.value; validate(k); update(); };
+    el.addEventListener('input', h); el.addEventListener('change', h);
+  });
+
+  var q = $('quick');
+  q.addEventListener('paste', function () { setTimeout(function () { quickFill(q.value); }, 0); });
+  q.addEventListener('input', function () { clearTimeout(q._t); q._t = setTimeout(function () { if (q.value.trim()) quickFill(q.value); }, 600); });
+
+  $('copy-rich').onclick = function () {
+    copyText(toText(TAB), toHtml(TAB)).then(function () {
+      flash($('copy-rich'), 'Copied!'); toast(TEMPLATES[TAB].label + ' fields copied. Paste into the Jira description'); countCopy();
+    }).catch(function () { toast('Copy blocked. Try Copy as wiki text'); });
+  };
+  $('copy-text').onclick = function () {
+    copyText(toText(TAB)).then(function () {
+      flash($('copy-text'), 'Copied!'); toast('Wiki text copied'); countCopy();
+    }).catch(function () { toast('Copy blocked by the browser'); });
+  };
+  $('clear-form').onclick = function () {
+    if (!confirm('Clear every field?')) return;
+    Object.keys(FIELDS).forEach(function (k) { setField(k, ''); });
+    q.value = ''; $('quick-hint').textContent = ''; update(); toast('Cleared');
+  };
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); $('copy-rich').click(); }
+  });
+
+  update();
+  initCounters();
+})();
+</script>
+
+<script src="nav.js"></script>
+</body>
+</html>
