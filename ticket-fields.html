@@ -394,6 +394,7 @@
     .tab.active .tab-count { color: var(--accent); opacity: 0.8; }
     .jira-list { margin: 0 0 0 20px; padding: 0; color: var(--text-2); font-size: 13px; line-height: 1.75; }
     .jira-list li { word-break: break-word; }
+    .jira-list strong { color: var(--text-1); font-weight: 700; }
     .jira-list a { color: var(--info-text); }
     .jira-list .blank { color: var(--text-mute); font-style: italic; font-size: 11.5px; }
     textarea.quick { min-height: 74px; font-family: var(--mono); font-size: 12px; }
@@ -407,14 +408,14 @@
   <div class="studio-logo">J</div>
   <div class="studio-toolbar-title">Ticket Fields</div>
   <div class="studio-breadcrumb">
-    <span>Jira tickets</span>
+    <span>Jira</span>
     <span class="crumb-sep">/</span>
-    <span id="breadcrumb-tab" class="mono">Story</span>
+    <span class="mono">Initial onboarding</span>
   </div>
   <div class="studio-toolbar-spacer"></div>
   <div class="live-badge idle" id="live-badge">
     <div class="live-dot"></div>
-    <span id="live-badge-text">0 filled</span>
+    <span id="live-badge-text">0 of 10 filled</span>
   </div>
 </header>
 
@@ -422,43 +423,49 @@
 
   <div class="intro-card">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <div>Fill in the retailer details once and copy the field list for the <strong>Story</strong>, <strong>QA</strong> and <strong>Epic</strong> tickets. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
+    <div>Fill in the fields, or paste existing text at the bottom to fill them automatically. Then copy the list into the Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
   </div>
 
   <div class="layout">
-    <section class="form-col" aria-label="Retailer details">
-
-      <!-- 01 QUICK FILL -->
+    <section class="form-col" aria-label="Onboarding fields">
       <div class="step">
         <div class="step-header">
-          <div class="step-num">01</div>
+          <div class="step-num" id="fields-num">01</div>
           <div>
-            <div class="step-title">Quick fill <span class="opt-tag">optional</span></div>
-            <div class="step-sub">Paste a Dashboard URL, a whitelabel URL or an existing ticket’s field list to fill the matching fields</div>
+            <div class="step-title">Initial onboarding fields</div>
+            <div class="step-sub">Labels match the Jira ticket exactly</div>
+          </div>
+        </div>
+        <div id="fields"></div>
+      </div>
+
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">02</div>
+          <div>
+            <div class="step-title">Paste text <span class="opt-tag">optional</span></div>
+            <div class="step-sub">Paste a field list like the one in a Jira ticket. The fields above fill in automatically.</div>
           </div>
         </div>
         <div class="field">
           <label for="quick">Paste here</label>
-          <textarea id="quick" class="quick" rows="3" spellcheck="false"></textarea>
+          <textarea id="quick" class="quick" rows="6" spellcheck="false"></textarea>
         </div>
         <div class="hint" id="quick-hint"></div>
       </div>
-
-      <div id="sections"></div>
     </section>
 
-    <aside class="preview-col" aria-label="Ticket field list">
+    <aside class="preview-col" aria-label="Jira field list">
       <div class="preview-card">
         <div class="preview-head">
           <div class="step-title">Copy for Jira</div>
         </div>
-        <div class="tabs" role="tablist" id="tabs"></div>
         <div class="preview-body" id="preview" aria-live="polite"></div>
         <div class="preview-checks" id="checks"></div>
         <div class="preview-actions">
           <button type="button" class="btn-primary" id="copy-rich">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span class="lbl">Copy Story fields</span>
+            <span class="lbl">Copy fields</span>
           </button>
           <button type="button" class="btn-ghost" id="copy-text" title="Plain text with * bullets, for Jira’s wiki-markup or text-only editors">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
@@ -493,274 +500,44 @@
 
 <script>
 /* ═════════════════════════════════════════════════════════
-   FIELDS — every value is entered once. Hints describe the
-   expected format only; no real retailer data is shown.
+   FIELDS — exact Jira labels, in ticket order.
+   [key, label, type, text used when empty]
    ═════════════════════════════════════════════════════════ */
-var FIELDS = {
-  retailerName:        { label: 'Retailer name' },
-  bannerName:          { label: 'Banner name' },
-  partnerName:         { label: 'Partner name', hint: 'Leave empty to use the retailer name' },
-  partnerId:           { label: 'Partner ID', type: 'id' },
-  warehouseId:         { label: 'Retailer ID / Warehouse ID', type: 'id' },
-  whitelabelId:        { label: 'Store Configuration ID / Whitelabel ID', type: 'id' },
-  warehouseLocationId: { label: 'Warehouse Location ID / Retailer Location ID', type: 'id' },
-  clientConfig:        { label: 'Client configuration', type: 'clientConfig', hint: 'ID or full admin URL' },
-  slug:                { label: 'Slug (Store Configuration Slug)', type: 'slug' },
-  webUrl:              { label: 'Web URL / Whitelabel URL', type: 'url' },
-  deliveryAddress:     { label: 'Delivery address', wide: true },
-  assetsUrl:           { label: 'Assets URL', type: 'url' },
-  scopeDocUrl:         { label: 'Scope doc URL', type: 'url' },
-  cmsSite:             { label: 'CMS site', wide: true },
-  launchDate:          { label: 'Launch date', type: 'date' },
-  launchUrl:           { label: 'Launch URL', type: 'url', hint: 'Live SFP URL' },
-  slackChannel:        { label: 'Slack channel' },
-  label:               { label: 'Label' },
-  iosAccount:          { label: 'iOS app account', hint: 'Developer account name' },
-  iosTestflight:       { label: 'iOS TestFlight URL', type: 'url' },
-  androidAccount:      { label: 'Android app account', hint: 'Developer account name' },
-  androidS3:           { label: 'Android S3 link', type: 'url' },
-  androidInternal:     { label: 'Android internal testing link', type: 'url', wide: true }
-};
-
-var SECTIONS = [
-  { title: 'Retailer',        sub: 'Names used across the tickets',                 fields: ['retailerName', 'bannerName', 'partnerName'] },
-  { title: 'IDs',             sub: 'The Dashboard URL is built from Partner, Warehouse and Whitelabel IDs', fields: ['partnerId', 'warehouseId', 'whitelabelId', 'warehouseLocationId', 'clientConfig'], derived: true },
-  { title: 'Site and links',  sub: 'Web, assets and documents',                     fields: ['slug', 'webUrl', 'assetsUrl', 'scopeDocUrl', 'deliveryAddress', 'cmsSite'] },
-  { title: 'Launch',          sub: 'Fill these in as the launch gets closer',        fields: ['launchDate', 'launchUrl', 'slackChannel', 'label'] },
-  { title: 'Mobile apps',     sub: 'Used on the Epic only',                          fields: ['iosAccount', 'iosTestflight', 'androidAccount', 'androidS3', 'androidInternal'] }
+var FIELDS = [
+  ['whitelabelId',        'Store Configuration ID / Whitelabel ID',       'id',   '[Enter ID]'],
+  ['webUrl',              'Web URL',                                      'url',  '[Enter URL]'],
+  ['slug',                'Slug Name (Store Configuration Slug)',         'slug', '[Enter Slug]'],
+  ['warehouseId',         'Retailer ID / Warehouse ID',                   'id',   '[Enter ID]'],
+  ['assetsUrl',           'Assets URL Link',                              'url',  '[Enter URL]'],
+  ['warehouseLocationId', 'Warehouse Location ID / Retailer Location ID', 'id',   '[Enter ID]'],
+  ['partnerId',           'Partner ID',                                   'id',   '[Enter ID]'],
+  ['dashboardUrl',        'Dashboard URL',                                'url',  '[Enter URL]'],
+  ['launchDate',          'Launch Date',                                  'date', '[Enter Date]'],
+  ['scopeDocUrl',         'Scope Doc URL',                                'url',  '']
 ];
+var BY_KEY = {}; FIELDS.forEach(function (f) { BY_KEY[f[0]] = f; });
 
-/* Computed values */
-var COMPUTED = {
-  dashboardUrl: { deps: ['partnerId', 'warehouseId', 'whitelabelId'], get: function () {
-    var p = v('partnerId'), w = v('warehouseId'), s = v('whitelabelId');
-    return p && w && s ? 'https://dashboard.instacart.com/partners/' + p + '/warehouses/' + w + '/storefront-onboarding/sites/' + s + '/web' : '';
-  } },
-  clientConfigUrl: { deps: ['clientConfig'], get: function () {
-    var id = clientConfigId();
-    return id ? 'https://admin.instacart.com/admin/partners/client_configurations/' + id + '/edit' : '';
-  } },
-  partnerNameOut: { deps: ['partnerName', 'retailerName'], get: function () { return v('partnerName') || v('retailerName'); } },
-  launchDateOut:  { deps: ['launchDate'], get: function () { return fmtDate(v('launchDate')); } },
-  webUrlOut:      { deps: ['webUrl'], get: function () { return v('webUrl').replace(/\/+$/, ''); } }
-};
-
-/* TEMPLATES — labels, order and placeholders exactly as in the Jira tickets.
-   [label, value key, text used when the value is empty] */
-var TEMPLATES = {
-  story: { label: 'Story', rows: [
-    ['Store Configuration ID / Whitelabel ID',        'whitelabelId',        '[Enter ID]'],
-    ['Web URL',                                       'webUrlOut',           '[Enter URL]'],
-    ['Slug Name (Store Configuration Slug)',          'slug',                '[Enter Slug]'],
-    ['Retailer ID / Warehouse ID',                    'warehouseId',         '[Enter ID]'],
-    ['Assets URL Link',                               'assetsUrl',           '[Enter URL]'],
-    ['Warehouse Location ID / Retailer Location ID',  'warehouseLocationId', '[Enter ID]'],
-    ['Partner ID',                                    'partnerId',           '[Enter ID]'],
-    ['Dashboard URL',                                 'dashboardUrl',        '[Enter URL]'],
-    ['Launch Date',                                   'launchDateOut',       '[Enter Date]'],
-    ['Scope Doc URL',                                 'scopeDocUrl',         '']
-  ] },
-  qa: { label: 'QA', rows: [
-    ['Banner Name',                                   'bannerName',          '[Enter Banner Name]'],
-    ['Retailer Name',                                 'retailerName',        '[Enter Retailer Name]'],
-    ['Slug Name (Store Configuration Slug)',          'slug',                '[Enter Slug]'],
-    ['Store Configuration ID / Whitelabel ID',        'whitelabelId',        '[Enter ID]'],
-    ['Retailer ID / Warehouse ID',                    'warehouseId',         '[Enter ID]'],
-    ['Dashboard URL',                                 'dashboardUrl',        '[Enter URL]'],
-    ['Whitelabel URL',                                'webUrlOut',           '[Enter URL]'],
-    ['Delivery Address',                              'deliveryAddress',     '[Enter Address]'],
-    ['Client Configurations',                         'clientConfigUrl',     '[Enter URL]'],
-    ['Assets URL',                                    'assetsUrl',           '']
-  ] },
-  epic: { label: 'Epic', rows: [
-    ['Retailer Name',                                 'retailerName',        '[Enter Retailer Name]'],
-    ['Banner Name',                                   'bannerName',          '[Enter Banner Name]'],
-    ['Slack Channel',                                 'slackChannel',        '[Enter Slack Channel]'],
-    ['Partner Name',                                  'partnerNameOut',      '[Enter Partner Name]'],
-    ['Warehouse ID',                                  'warehouseId',         '[Enter ID]'],
-    ['Dashboard URL',                                 'dashboardUrl',        '[Enter URL]'],
-    ['Launch Date',                                   'launchDateOut',       '[Enter Launch Date]'],
-    ['Label',                                         'label',               '[Enter Label]'],
-    ['CMS Site',                                      'cmsSite',             '[provide CMS site for web spin up assets]'],
-    ['Web URL',                                       'webUrlOut',           '[Enter URL]'],
-    ['Slug',                                          'slug',                '[Enter Slug]'],
-    ['iOS App Account',                               'iosAccount',          '[Developer account name]'],
-    ['iOS Testflight URL',                            'iosTestflight',       '[Testflight URL for iOS App]'],
-    ['Android App Account',                           'androidAccount',      '[Developer account name]'],
-    ['Android S3 link',                               'androidS3',           '[S3 Link for the Android App]'],
-    ['Android internal testing link',                 'androidInternal',     '[Internal test Link for the Android App]'],
-    ['Launch URL',                                    'launchUrl',           '[live SFP URL]']
-  ] }
-};
-
-/* Labels recognised by Quick fill (from all three tickets) */
+/* Labels recognised in pasted text */
 var LABEL_MAP = {
-  'store configuration id / whitelabel id': 'whitelabelId', 'whitelabel id': 'whitelabelId', 'store configuration id': 'whitelabelId',
+  'store configuration id / whitelabel id': 'whitelabelId', 'store configuration id': 'whitelabelId', 'whitelabel id': 'whitelabelId',
   'web url': 'webUrl', 'whitelabel url': 'webUrl',
-  'slug name (store configuration slug)': 'slug', 'slug': 'slug', 'slug name': 'slug',
+  'slug name (store configuration slug)': 'slug', 'slug name': 'slug', 'slug': 'slug',
   'retailer id / warehouse id': 'warehouseId', 'warehouse id': 'warehouseId', 'retailer id': 'warehouseId',
   'assets url link': 'assetsUrl', 'assets url': 'assetsUrl',
   'warehouse location id / retailer location id': 'warehouseLocationId', 'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
-  'partner id': 'partnerId', 'dashboard url': '@dashboard', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
-  'banner name': 'bannerName', 'retailer name': 'retailerName', 'partner name': 'partnerName',
-  'delivery address': 'deliveryAddress', 'client configurations': 'clientConfig', 'client configuration': 'clientConfig',
-  'slack channel': 'slackChannel', 'label': 'label', 'cms site': 'cmsSite',
-  'ios app account': 'iosAccount', 'ios testflight url': 'iosTestflight',
-  'android app account': 'androidAccount', 'android s3 link': 'androidS3', 'android internal testing link': 'androidInternal',
-  'launch url': 'launchUrl'
+  'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl'
 };
 
-/* ═════════════════════════════════════════════════════════
-   STATE + HELPERS
-   ═════════════════════════════════════════════════════════ */
-var S = {}; Object.keys(FIELDS).forEach(function (k) { S[k] = ''; });
-var TAB = 'story';
+var S = {}; FIELDS.forEach(function (f) { S[f[0]] = ''; });
+var dashEdited = false;   // true once the Dashboard URL is typed or pasted by hand
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function v(k) { return (S[k] || '').trim(); }
-function value(key) { return COMPUTED[key] ? COMPUTED[key].get() : v(key); }
-function clientConfigId() {
-  var raw = v('clientConfig'); if (!raw) return '';
-  var m = raw.match(/client_configurations\/(\d+)/) || raw.match(/^(\d+)$/);
-  return m ? m[1] : '';
-}
+function isUrl(s) { return /^https?:\/\/\S+$/i.test(s); }
 function fmtDate(iso) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return '';
   return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-function isUrl(s) { return /^https?:\/\/\S+$/i.test(s); }
-function baseKeys(key) { return COMPUTED[key] ? COMPUTED[key].deps : [key]; }
-
-/* Which tickets use each input field */
-var USES = {};
-Object.keys(TEMPLATES).forEach(function (t) {
-  TEMPLATES[t].rows.forEach(function (r) {
-    baseKeys(r[1]).forEach(function (k) { (USES[k] = USES[k] || {})[t] = true; });
-  });
-});
-
-/* ═════════════════════════════════════════════════════════
-   OUTPUT — clean HTML list for Jira’s editor, * text for wiki
-   ═════════════════════════════════════════════════════════ */
-function rows(t) {
-  return TEMPLATES[t].rows.map(function (r) {
-    var val = value(r[1]);
-    return { label: r[0], value: val, out: val || r[2], filled: !!val, placeholder: r[2] };
-  });
-}
-function lineText(r) { return r.out ? r.label + ': ' + r.out : r.label + ':'; }
-
-/* No styles, no <p> inside <li>, nothing but list + links, so Jira keeps
-   exactly one bullet per line with no extra spacing. */
-function toHtml(t) {
-  return '<ul>' + rows(t).map(function (r) {
-    var val = r.filled && isUrl(r.out) ? '<a href="' + esc(r.out) + '">' + esc(r.out) + '</a>' : esc(r.out);
-    return '<li>' + esc(r.label) + ':' + (r.out ? ' ' + val : '') + '</li>';
-  }).join('') + '</ul>';
-}
-function toText(t) { return rows(t).map(function (r) { return '* ' + lineText(r); }).join('\n'); }
-
-/* ═════════════════════════════════════════════════════════
-   RENDER
-   ═════════════════════════════════════════════════════════ */
-function renderSections() {
-  $('sections').innerHTML = SECTIONS.map(function (sec, i) {
-    var fields = sec.fields.map(function (k) {
-      var f = FIELDS[k], u = USES[k] || {};
-      var tags = ['story', 'qa', 'epic'].map(function (t) {
-        return u[t] ? '<span class="use-tag" data-tag="' + t + '" title="Used on ' + TEMPLATES[t].label + '">' + TEMPLATES[t].label.charAt(0) + '</span>' : '';
-      }).join('');
-      var input = f.type === 'date'
-        ? '<input type="date" id="f-' + k + '" data-k="' + k + '">'
-        : '<input type="' + (f.type === 'url' ? 'url' : 'text') + '" id="f-' + k + '" data-k="' + k + '" autocomplete="off" spellcheck="false"' +
-          (f.type === 'id' ? ' inputmode="numeric"' : '') + '>';
-      return '<div class="field' + (f.wide ? ' wide' : '') + '"><label for="f-' + k + '">' + esc(f.label) +
-        '<span class="use-tags">' + tags + '</span></label>' + input +
-        '<div class="hint" id="h-' + k + '">' + esc(f.hint || '') + '</div></div>';
-    }).join('');
-    var num = (i + 2 < 10 ? '0' : '') + (i + 2);
-    return '<div class="step"><div class="step-header"><div class="step-num" data-sec="' + i + '">' + num + '</div><div>' +
-      '<div class="step-title">' + esc(sec.title) + '</div><div class="step-sub">' + esc(sec.sub) + '</div></div></div>' +
-      '<div class="fgrid">' + fields + '</div>' +
-      (sec.derived ? '<div class="formula-strip derived" id="dash-strip"></div>' : '') + '</div>';
-  }).join('');
-}
-
-function validate(k) {
-  var f = FIELDS[k], val = v(k), h = $('h-' + k), msg = f.hint || '', cls = 'hint';
-  if (val) {
-    if (f.type === 'id' && !/^\d+$/.test(val)) { msg = 'Expected a number'; cls = 'hint warn'; }
-    else if (f.type === 'url' && !isUrl(val)) { msg = 'Should start with https://'; cls = 'hint warn'; }
-    else if (f.type === 'slug' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(val)) { msg = 'Slugs are usually lowercase words joined by hyphens'; cls = 'hint warn'; }
-    else if (f.type === 'clientConfig' && !clientConfigId()) { msg = 'Enter the number or the admin URL'; cls = 'hint warn'; }
-    else if (k === 'partnerName' && !val) { msg = f.hint; }
-  }
-  h.textContent = msg; h.className = cls;
-}
-
-function renderPreview() {
-  var list = rows(TAB);
-  $('preview').innerHTML = '<ul class="jira-list">' + list.map(function (r) {
-    var val;
-    if (r.filled) val = isUrl(r.out) ? '<a href="' + esc(r.out) + '" target="_blank" rel="noopener">' + esc(r.out) + '</a>' : esc(r.out);
-    else if (r.placeholder) val = '<span class="ph">' + esc(r.placeholder) + '</span>';
-    else val = '<span class="blank">(left blank)</span>';
-    return '<li>' + esc(r.label) + ': ' + val + '</li>';
-  }).join('') + '</ul>';
-
-  var empty = list.filter(function (r) { return !r.filled; }).length;
-  $('checks').innerHTML = empty
-    ? '<div class="msg-box mb-blue"><div class="mdot"></div><div>' + empty + ' of ' + list.length + ' fields will copy with their placeholder. You can fill them in Jira later.</div></div>'
-    : '<div class="msg-box mb-info"><div class="mdot"></div><div>Every ' + TEMPLATES[TAB].label + ' field is filled in.</div></div>';
-
-  $('tabs').innerHTML = Object.keys(TEMPLATES).map(function (t) {
-    var r = rows(t), n = r.filter(function (x) { return x.filled; }).length;
-    return '<button type="button" role="tab" aria-selected="' + (t === TAB) + '" class="tab' + (t === TAB ? ' active' : '') +
-      '" data-tab="' + t + '">' + TEMPLATES[t].label + '<span class="tab-count">' + n + '/' + r.length + '</span></button>';
-  }).join('');
-  Array.prototype.forEach.call($('tabs').children, function (b) {
-    b.onclick = function () { TAB = b.getAttribute('data-tab'); update(); };
-  });
-
-  $('copy-rich').querySelector('.lbl').textContent = 'Copy ' + TEMPLATES[TAB].label + ' fields';
-  $('breadcrumb-tab').textContent = TEMPLATES[TAB].label;
-  Array.prototype.forEach.call(document.querySelectorAll('.use-tag'), function (el) {
-    el.classList.toggle('on', el.getAttribute('data-tag') === TAB);
-  });
-
-  var filled = Object.keys(FIELDS).filter(function (k) { return v(k); }).length;
-  $('live-badge').className = 'live-badge' + (filled ? '' : ' idle');
-  $('live-badge-text').textContent = filled + ' of ' + Object.keys(FIELDS).length + ' filled';
-}
-
-function renderDerived() {
-  var d = value('dashboardUrl');
-  var missing = ['partnerId', 'warehouseId', 'whitelabelId'].filter(function (k) { return !v(k); })
-    .map(function (k) { return FIELDS[k].label.split(' / ').pop(); });
-  $('dash-strip').innerHTML = '<span class="fl">Dashboard URL</span>' +
-    (d ? '<code>' + esc(d) + '</code>' : '<span style="color:var(--text-mute)">Needs ' + esc(missing.join(', ')) + '</span>');
-}
-
-function update() {
-  renderDerived(); renderPreview();
-  SECTIONS.forEach(function (sec, i) {
-    var el = document.querySelector('[data-sec="' + i + '"]');
-    if (el) el.classList.toggle('done', sec.fields.every(function (k) { return k === 'partnerName' || v(k); }));
-  });
-}
-
-/* ═════════════════════════════════════════════════════════
-   QUICK FILL
-   ═════════════════════════════════════════════════════════ */
-function setField(k, val) {
-  S[k] = val; var el = $('f-' + k); if (el) el.value = val; validate(k);
-}
-function parseDashboard(text, filled) {
-  var m = text.match(/partners\/(\d+)\/warehouses\/(\d+)\/storefront-onboarding\/sites\/(\d+)/);
-  if (!m) return;
-  setField('partnerId', m[1]); setField('warehouseId', m[2]); setField('whitelabelId', m[3]);
-  filled.partnerId = filled.warehouseId = filled.whitelabelId = true;
 }
 function toIsoDate(s) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -768,35 +545,130 @@ function toIsoDate(s) {
   function p(n) { return (n < 10 ? '0' : '') + n; }
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
-function quickFill(text) {
+function builtDashboard() {
+  var p = v('partnerId'), w = v('warehouseId'), s = v('whitelabelId');
+  return p && w && s ? 'https://dashboard.instacart.com/partners/' + p + '/warehouses/' + w + '/storefront-onboarding/sites/' + s + '/web' : '';
+}
+function outValue(k) {
+  if (k === 'webUrl') return v(k).replace(/\/+$/, '');
+  if (k === 'launchDate') return fmtDate(v(k));
+  return v(k);
+}
+
+/* ═════════════════════════════════════════════════════════
+   OUTPUT — bold labels; clean list HTML for Jira’s editor
+   ═════════════════════════════════════════════════════════ */
+function rows() {
+  return FIELDS.map(function (f) {
+    var val = outValue(f[0]);
+    return { label: f[1], out: val || f[3], filled: !!val, placeholder: f[3] };
+  });
+}
+function toHtml() {
+  return '<ul>' + rows().map(function (r) {
+    var val = r.filled && isUrl(r.out) ? '<a href="' + esc(r.out) + '">' + esc(r.out) + '</a>' : esc(r.out);
+    return '<li><strong>' + esc(r.label) + ':</strong>' + (r.out ? ' ' + val : '') + '</li>';
+  }).join('') + '</ul>';
+}
+function toText() {
+  return rows().map(function (r) { return '* *' + r.label + ':*' + (r.out ? ' ' + r.out : ''); }).join('\n');
+}
+
+/* ═════════════════════════════════════════════════════════
+   RENDER
+   ═════════════════════════════════════════════════════════ */
+function renderFields() {
+  $('fields').innerHTML = FIELDS.map(function (f) {
+    var k = f[0], type = f[2];
+    var input = type === 'date'
+      ? '<input type="date" id="f-' + k + '">'
+      : '<input type="' + (type === 'url' ? 'url' : 'text') + '" id="f-' + k + '" autocomplete="off" spellcheck="false"' + (type === 'id' ? ' inputmode="numeric"' : '') + '>';
+    return '<div class="field"><label for="f-' + k + '">' + esc(f[1]) + '</label>' + input + '<div class="hint" id="h-' + k + '"></div></div>';
+  }).join('');
+}
+
+function validate(k) {
+  var type = BY_KEY[k][2], val = v(k), msg = '', cls = 'hint';
+  if (k === 'dashboardUrl') {
+    msg = dashEdited ? (val ? 'Entered by hand. Clear it to build it from the IDs again.' : '') : 'Built from Partner ID, Retailer ID and Whitelabel ID';
+  }
+  if (val) {
+    if (type === 'id' && !/^\d+$/.test(val)) { msg = 'Expected a number'; cls = 'hint warn'; }
+    else if (type === 'url' && !isUrl(val)) { msg = 'Should start with https://'; cls = 'hint warn'; }
+    else if (type === 'slug' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(val)) { msg = 'Slugs are usually lowercase words joined by hyphens'; cls = 'hint warn'; }
+  }
+  var h = $('h-' + k); h.textContent = msg; h.className = cls;
+}
+
+function setField(k, val) {
+  S[k] = val; var el = $('f-' + k); if (el && el.value !== val) el.value = val;
+}
+
+function syncDashboard() {
+  if (!dashEdited) setField('dashboardUrl', builtDashboard());
+}
+
+function update() {
+  syncDashboard();
+  FIELDS.forEach(function (f) { validate(f[0]); });
+  var list = rows();
+  $('preview').innerHTML = '<ul class="jira-list">' + list.map(function (r) {
+    var val;
+    if (r.filled) val = isUrl(r.out) ? '<a href="' + esc(r.out) + '" target="_blank" rel="noopener">' + esc(r.out) + '</a>' : esc(r.out);
+    else if (r.placeholder) val = '<span class="ph">' + esc(r.placeholder) + '</span>';
+    else val = '<span class="blank">(left blank)</span>';
+    return '<li><strong>' + esc(r.label) + ':</strong> ' + val + '</li>';
+  }).join('') + '</ul>';
+
+  var filled = list.filter(function (r) { return r.filled; }).length;
+  var empty = list.length - filled;
+  $('checks').innerHTML = empty
+    ? '<div class="msg-box mb-blue"><div class="mdot"></div><div>' + empty + ' of ' + list.length + ' fields will copy with their placeholder. You can fill them in Jira later.</div></div>'
+    : '<div class="msg-box mb-info"><div class="mdot"></div><div>Every field is filled in.</div></div>';
+  $('live-badge').className = 'live-badge' + (filled ? '' : ' idle');
+  $('live-badge-text').textContent = filled + ' of ' + list.length + ' filled';
+  $('fields-num').classList.toggle('done', filled === list.length);
+}
+
+/* ═════════════════════════════════════════════════════════
+   PASTE TEXT → FIELDS
+   ═════════════════════════════════════════════════════════ */
+function applyDashboard(url, filled) {
+  var m = url.match(/partners\/(\d+)\/warehouses\/(\d+)\/storefront-onboarding\/sites\/(\d+)/);
+  if (!m) return false;
+  setField('partnerId', m[1]); setField('warehouseId', m[2]); setField('whitelabelId', m[3]);
+  filled.partnerId = filled.warehouseId = filled.whitelabelId = true;
+  return true;
+}
+function parseText(text) {
   var filled = {};
   text.split(/\r?\n/).forEach(function (line) {
-    line = line.replace(/^\s*(?:[*\-•·]|\d+\.)\s*/, '').trim();
+    line = line.replace(/^\s*(?:[*\-•·]|\d+\.)\s+/, '').trim();
+    line = line.replace(/^\*{1,2}([^*]+?)\*{1,2}\s*(:?)/, '$1$2 ').replace(/^([^:]+)::/, '$1:');
     var m = line.match(/^([^:]{2,70}?):\s*(.*)$/);
     if (!m || /^https?$/i.test(m[1])) return;
     var key = LABEL_MAP[m[1].toLowerCase().replace(/\s+/g, ' ').trim()];
     var val = m[2].trim();
     if (!key || !val || /^\[.*\]$/.test(val)) return;
-    if (key === '@dashboard') return parseDashboard(val, filled);
     if (key === 'launchDate') { val = toIsoDate(val); if (!val) return; }
     if (key === 'webUrl') val = val.replace(/\/+$/, '');
+    if (key === 'dashboardUrl') {
+      applyDashboard(val, filled);
+      dashEdited = val !== builtDashboard();
+    }
     setField(key, val); filled[key] = true;
   });
-  // Bare URLs anywhere in the paste
-  parseDashboard(text, filled);
-  var cc = text.match(/https?:\/\/admin\.instacart\.com\/admin\/partners\/client_configurations\/\d+[^\s]*/);
-  if (cc && !filled.clientConfig) { setField('clientConfig', cc[0]); filled.clientConfig = true; }
+  // A bare Dashboard URL or whitelabel URL anywhere in the text
+  if (!filled.dashboardUrl) {
+    var d = text.match(/https?:\/\/dashboard\.instacart\.com\/partners\/\d+\/warehouses\/\d+\/storefront-onboarding\/sites\/\d+\/web/);
+    if (d && applyDashboard(d[0], filled)) { dashEdited = false; filled.dashboardUrl = true; }
+  }
   var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.com\/?/i);
   if (wl && !filled.webUrl) { setField('webUrl', wl[0].replace(/\/+$/, '')); filled.webUrl = true; }
 
   var n = Object.keys(filled).length, h = $('quick-hint');
-  if (n) {
-    h.textContent = 'Filled ' + n + ' field' + (n === 1 ? '' : 's') + ': ' + Object.keys(filled).map(function (k) { return FIELDS[k].label.split(' / ').pop(); }).join(', ');
-    h.className = 'hint ok';
-  } else {
-    h.textContent = 'Nothing recognised. Paste lines like “Label: value” or a Dashboard URL.';
-    h.className = 'hint warn';
-  }
+  if (n) { h.textContent = 'Filled ' + n + ' of 10 fields from the pasted text'; h.className = 'hint ok'; }
+  else { h.textContent = 'Nothing recognised. Paste lines like “Label: value”.'; h.className = 'hint warn'; }
   update();
 }
 
@@ -807,11 +679,10 @@ function toast(msg) {
   var t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2000);
 }
-function flash(btn, text) {
-  var lbl = btn.querySelector('.lbl'); var orig = lbl.textContent;
-  lbl.textContent = text; btn.classList.add('copied');
-  clearTimeout(btn._h); btn._h = setTimeout(function () { btn.classList.remove('copied'); update(); }, 1500);
-  if (btn.id === 'copy-text') btn._h2 = setTimeout(function () { lbl.textContent = orig; }, 1500);
+function flash(btn) {
+  var lbl = btn.querySelector('.lbl'); var orig = lbl.getAttribute('data-orig') || lbl.textContent;
+  lbl.setAttribute('data-orig', orig); lbl.textContent = 'Copied!'; btn.classList.add('copied');
+  clearTimeout(btn._h); btn._h = setTimeout(function () { lbl.textContent = orig; btn.classList.remove('copied'); }, 1500);
 }
 function fallbackCopy(text) {
   try {
@@ -866,34 +737,44 @@ function countCopy() {
    INIT
    ═════════════════════════════════════════════════════════ */
 (function init() {
-  renderSections();
-  Object.keys(FIELDS).forEach(function (k) {
-    var el = $('f-' + k);
-    var h = function () { S[k] = el.value; validate(k); update(); };
+  renderFields();
+  FIELDS.forEach(function (f) {
+    var k = f[0], el = $('f-' + k);
+    var h = function () {
+      S[k] = el.value;
+      if (k === 'dashboardUrl') {
+        var val = el.value.trim();
+        dashEdited = !!val;
+        if (val) { var tmp = {}; applyDashboard(val, tmp); }
+      }
+      update();
+    };
     el.addEventListener('input', h); el.addEventListener('change', h);
   });
 
   var q = $('quick');
-  q.addEventListener('paste', function () { setTimeout(function () { quickFill(q.value); }, 0); });
-  q.addEventListener('input', function () { clearTimeout(q._t); q._t = setTimeout(function () { if (q.value.trim()) quickFill(q.value); }, 600); });
+  q.addEventListener('paste', function () { setTimeout(function () { parseText(q.value); }, 0); });
+  q.addEventListener('input', function () {
+    clearTimeout(q._t);
+    q._t = setTimeout(function () { if (q.value.trim()) parseText(q.value); else { $('quick-hint').textContent = ''; } }, 400);
+  });
 
   $('copy-rich').onclick = function () {
-    copyText(toText(TAB), toHtml(TAB)).then(function () {
-      flash($('copy-rich'), 'Copied!'); toast(TEMPLATES[TAB].label + ' fields copied. Paste into the Jira description'); countCopy();
+    copyText(toText(), toHtml()).then(function () {
+      flash($('copy-rich')); toast('Fields copied. Paste into the Jira description'); countCopy();
     }).catch(function () { toast('Copy blocked. Try Copy as wiki text'); });
   };
   $('copy-text').onclick = function () {
-    copyText(toText(TAB)).then(function () {
-      flash($('copy-text'), 'Copied!'); toast('Wiki text copied'); countCopy();
-    }).catch(function () { toast('Copy blocked by the browser'); });
+    copyText(toText()).then(function () { flash($('copy-text')); toast('Wiki text copied'); countCopy(); })
+      .catch(function () { toast('Copy blocked by the browser'); });
   };
   $('clear-form').onclick = function () {
     if (!confirm('Clear every field?')) return;
-    Object.keys(FIELDS).forEach(function (k) { setField(k, ''); });
-    q.value = ''; $('quick-hint').textContent = ''; update(); toast('Cleared');
+    FIELDS.forEach(function (f) { setField(f[0], ''); });
+    dashEdited = false; q.value = ''; $('quick-hint').textContent = ''; update(); toast('Cleared');
   };
   document.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); $('copy-rich').click(); }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && document.activeElement !== q) { e.preventDefault(); $('copy-rich').click(); }
   });
 
   update();
