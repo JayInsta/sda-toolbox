@@ -613,6 +613,7 @@ var TAB = 'story';
 
 var S = {}; FIELDS.forEach(function (f) { S[f[0]] = ''; });
 var dashEdited = false;   // true once the Dashboard URL is typed or pasted by hand
+var retailerEdited = false;   // true once Retailer Name is typed by hand or differs from Partner Name
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -676,6 +677,9 @@ function renderFields() {
 
 function validate(k) {
   var type = BY_KEY[k][2], val = v(k), msg = '', cls = 'hint';
+  if (k === 'retailerName') {
+    msg = retailerEdited ? (val ? 'Entered by hand. Clear it to copy Partner Name again.' : '') : 'Same as Partner Name';
+  }
   if (k === 'dashboardUrl') {
     msg = dashEdited ? (val ? 'Entered by hand. Clear it to build it from the IDs again.' : '') : 'Built from Partner ID, Retailer ID and Whitelabel ID';
   }
@@ -694,9 +698,18 @@ function setField(k, val) {
 function syncDashboard() {
   if (!dashEdited) setField('dashboardUrl', builtDashboard());
 }
+function syncRetailer() {
+  if (!retailerEdited) setField('retailerName', v('partnerName'));
+}
+// After a paste or CSV upload: mirror Partner Name unless a different Retailer Name came in
+function settleRetailer(filled) {
+  if (filled.retailerName) retailerEdited = v('retailerName') !== v('partnerName');
+  else if (filled.partnerName) retailerEdited = false;
+}
 
 function update() {
   syncDashboard();
+  syncRetailer();
   FIELDS.forEach(function (f) { validate(f[0]); });
   var list = rows();
   $('preview').innerHTML = '<ul class="jira-list">' + list.map(function (r) {
@@ -766,6 +779,7 @@ function parseText(text) {
   var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.[a-z.]+\/?/i);
   if (wl && !filled.webUrl) { setField('webUrl', wl[0].replace(/\/+$/, '')); filled.webUrl = true; }
 
+  settleRetailer(filled);
   var n = Object.keys(filled).length, h = $('quick-hint');
   if (n) { h.textContent = 'Filled ' + n + ' of ' + FIELDS.length + ' fields from the pasted text'; h.className = 'hint ok'; }
   else { h.textContent = 'Nothing recognised. Paste lines like “Label: value”.'; h.className = 'hint warn'; }
@@ -831,16 +845,18 @@ function applyCsv(text, fileName) {
     if (rows.length > 2) note = ' The file has ' + (rows.length - 1) + ' data rows, so only the first was used.';
   }
 
-  var filled = [], skipped = [], hasDash = false;
+  var filled = [], skipped = [], hasDash = false, got = {};
   pairs.forEach(function (p) {
     var key = colKey(p[0]);
     if (!key) { if (p[1].trim()) skipped.push(p[0].trim()); return; }
     var val = cleanValue(key, p[1]);
     if (!val) return;
     if (key === 'dashboardUrl') { hasDash = true; applyDashboard(val, {}); }
-    setField(key, val);
+    setField(key, val); got[key] = true;
     if (filled.indexOf(BY_KEY[key][1]) < 0) filled.push(BY_KEY[key][1]);
   });
+  settleRetailer(got);
+  if (got.partnerName && !got.retailerName && filled.indexOf('Retailer Name') < 0) filled.push('Retailer Name (from Partner Name)');
   if (hasDash) dashEdited = S.dashboardUrl.trim() !== builtDashboard();
   else dashEdited = false;   // let the tool build the Dashboard URL from the IDs
 
@@ -934,6 +950,7 @@ function countCopy() {
     var k = f[0], el = $('f-' + k);
     var h = function () {
       S[k] = el.value;
+      if (k === 'retailerName') retailerEdited = !!el.value.trim();
       if (k === 'dashboardUrl') {
         var val = el.value.trim();
         dashEdited = !!val;
@@ -973,7 +990,7 @@ function countCopy() {
   $('clear-form').onclick = function () {
     if (!confirm('Clear every field?')) return;
     FIELDS.forEach(function (f) { setField(f[0], ''); });
-    dashEdited = false; q.value = ''; $('quick-hint').textContent = ''; $('csv-hint').textContent = '';
+    dashEdited = false; retailerEdited = false; q.value = ''; $('quick-hint').textContent = ''; $('csv-hint').textContent = '';
     $('drop-sub').textContent = 'Read in your browser. Nothing is uploaded anywhere.'; update(); toast('Cleared');
   };
   document.addEventListener('keydown', function (e) {
