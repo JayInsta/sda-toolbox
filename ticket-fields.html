@@ -415,7 +415,7 @@
   <div class="studio-toolbar-spacer"></div>
   <div class="live-badge idle" id="live-badge">
     <div class="live-dot"></div>
-    <span id="live-badge-text">0 of 10 filled</span>
+    <span id="live-badge-text">0 of 13 filled</span>
   </div>
 </header>
 
@@ -433,7 +433,7 @@
           <div class="step-num" id="fields-num">01</div>
           <div>
             <div class="step-title">Initial onboarding fields</div>
-            <div class="step-sub">These 10 fields fill the Story, QA and Epic lists</div>
+            <div class="step-sub" id="fields-sub">These fields fill the Story, QA and Epic lists</div>
           </div>
         </div>
         <div id="fields"></div>
@@ -505,6 +505,9 @@
    [key, label, type, text used when empty]
    ═════════════════════════════════════════════════════════ */
 var FIELDS = [
+  ['retailerName',        'Retailer Name',                                'text', '[Enter Retailer Name]'],
+  ['bannerName',          'Banner Name',                                  'text', '[Enter Banner Name]'],
+  ['partnerName',         'Partner Name',                                 'text', '[Enter Partner Name]'],
   ['whitelabelId',        'Store Configuration ID / Whitelabel ID',       'id',   '[Enter ID]'],
   ['webUrl',              'Web URL',                                      'url',  '[Enter URL]'],
   ['slug',                'Slug Name (Store Configuration Slug)',         'slug', '[Enter Slug]'],
@@ -520,6 +523,7 @@ var BY_KEY = {}; FIELDS.forEach(function (f) { BY_KEY[f[0]] = f; });
 
 /* Labels recognised in pasted text */
 var LABEL_MAP = {
+  'retailer name': 'retailerName', 'banner name': 'bannerName', 'partner name': 'partnerName',
   'store configuration id / whitelabel id': 'whitelabelId', 'store configuration id': 'whitelabelId', 'whitelabel id': 'whitelabelId',
   'web url': 'webUrl', 'whitelabel url': 'webUrl',
   'slug name (store configuration slug)': 'slug', 'slug name': 'slug', 'slug': 'slug',
@@ -545,8 +549,8 @@ var TEMPLATES = {
     ['Scope Doc URL',                                'scopeDocUrl',         '']
   ] },
   qa: { label: 'QA', rows: [
-    ['Banner Name',                                  null,                  '[Enter Banner Name]'],
-    ['Retailer Name',                                null,                  '[Enter Retailer Name]'],
+    ['Banner Name',                                  'bannerName',          '[Enter Banner Name]'],
+    ['Retailer Name',                                'retailerName',        '[Enter Retailer Name]'],
     ['Slug Name (Store Configuration Slug)',         'slug',                '[Enter Slug]'],
     ['Store Configuration ID / Whitelabel ID',       'whitelabelId',        '[Enter ID]'],
     ['Retailer ID / Warehouse ID',                   'warehouseId',         '[Enter ID]'],
@@ -557,10 +561,10 @@ var TEMPLATES = {
     ['Assets URL',                                   'assetsUrl',           '']
   ] },
   epic: { label: 'Epic', rows: [
-    ['Retailer Name',                                null,                  '[Enter Retailer Name]'],
-    ['Banner Name',                                  null,                  '[Enter Banner Name]'],
+    ['Retailer Name',                                'retailerName',        '[Enter Retailer Name]'],
+    ['Banner Name',                                  'bannerName',          '[Enter Banner Name]'],
     ['Slack Channel',                                null,                  '[Enter Slack Channel]'],
-    ['Partner Name',                                 null,                  '[Enter Partner Name]'],
+    ['Partner Name',                                 'partnerName',         '[Enter Partner Name]'],
     ['Warehouse ID',                                 'warehouseId',         '[Enter ID]'],
     ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
     ['Launch Date',                                  'launchDate',          '[Enter Launch Date]'],
@@ -635,6 +639,7 @@ function renderFields() {
       : '<input type="' + (type === 'url' ? 'url' : 'text') + '" id="f-' + k + '" autocomplete="off" spellcheck="false"' + (type === 'id' ? ' inputmode="numeric"' : '') + '>';
     return '<div class="field"><label for="f-' + k + '">' + esc(f[1]) + '</label>' + input + '<div class="hint" id="h-' + k + '"></div></div>';
   }).join('');
+  $('fields-sub').textContent = 'These ' + FIELDS.length + ' fields fill the Story, QA and Epic lists';
 }
 
 function validate(k) {
@@ -730,7 +735,7 @@ function parseText(text) {
   if (wl && !filled.webUrl) { setField('webUrl', wl[0].replace(/\/+$/, '')); filled.webUrl = true; }
 
   var n = Object.keys(filled).length, h = $('quick-hint');
-  if (n) { h.textContent = 'Filled ' + n + ' of 10 fields from the pasted text'; h.className = 'hint ok'; }
+  if (n) { h.textContent = 'Filled ' + n + ' of ' + FIELDS.length + ' fields from the pasted text'; h.className = 'hint ok'; }
   else { h.textContent = 'Nothing recognised. Paste lines like “Label: value”.'; h.className = 'hint warn'; }
   update();
 }
