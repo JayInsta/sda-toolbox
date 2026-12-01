@@ -399,6 +399,15 @@
     .jira-list .blank { color: var(--text-mute); font-style: italic; font-size: 11.5px; }
     textarea.quick { min-height: 74px; font-family: var(--mono); font-size: 12px; }
     .derived { margin-top: 12px; }
+    .drop {
+      display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px dashed var(--border-hov);
+      border-radius: 10px; background: var(--bg-input); cursor: pointer; transition: all 0.12s;
+    }
+    .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-bg); }
+    .drop svg { color: var(--accent); flex-shrink: 0; }
+    .drop-main { font-size: 13px; font-weight: 600; color: var(--text-1); }
+    .drop-sub { font-size: 11.5px; color: var(--text-4); font-family: var(--mono); margin-top: 2px; }
+    .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .derived code { color: var(--accent); word-break: break-all; }
   </style>
 </head>
@@ -423,7 +432,7 @@
 
   <div class="intro-card">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <div>Fill in the fields, or paste existing text at the bottom to fill them automatically. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
+    <div>Fill in the fields, upload a Blazer CSV, or paste existing text to fill them automatically. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
   </div>
 
   <div class="layout">
@@ -442,6 +451,25 @@
       <div class="step">
         <div class="step-header">
           <div class="step-num">02</div>
+          <div>
+            <div class="step-title">Upload CSV <span class="opt-tag">optional</span></div>
+            <div class="step-sub">Upload the Blazer CSV download. Columns like store_config_id, slug and partner_id fill the matching fields.</div>
+          </div>
+        </div>
+        <label class="drop" id="drop" for="csv-file">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div>
+            <div class="drop-main">Choose a CSV file or drop it here</div>
+            <div class="drop-sub" id="drop-sub">Read in your browser. Nothing is uploaded anywhere.</div>
+          </div>
+          <input type="file" id="csv-file" accept=".csv,text/csv">
+        </label>
+        <div class="hint" id="csv-hint"></div>
+      </div>
+
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">03</div>
           <div>
             <div class="step-title">Paste text <span class="opt-tag">optional</span></div>
             <div class="step-sub">Paste a field list like the one in a Jira ticket. The fields above fill in automatically.</div>
@@ -534,7 +562,8 @@ var LABEL_MAP = {
 };
 
 /* OUTPUT TEMPLATES — labels, order and placeholders exactly as in the tickets.
-   [label, intake key (null = not collected, always copies its placeholder), text used when empty] */
+   [label, intake key (null = not collected, always copies its placeholder), text used when empty,
+    colon outside the bold (true = "**Label**: value", as in the Epic ticket from CMS Site down)] */
 var TEMPLATES = {
   story: { label: 'Story', rows: [
     ['Store Configuration ID / Whitelabel ID',       'whitelabelId',        '[Enter ID]'],
@@ -569,15 +598,15 @@ var TEMPLATES = {
     ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
     ['Launch Date',                                  'launchDate',          '[Enter Launch Date]'],
     ['Label',                                        null,                  '[Enter Label]'],
-    ['CMS Site',                                     null,                  '[provide CMS site for web spin up assets]'],
-    ['Web URL',                                      'webUrl',              '[Enter URL]'],
-    ['Slug',                                         'slug',                '[Enter Slug]'],
-    ['iOS App Account',                              null,                  '[Developer account name]'],
-    ['iOS Testflight URL',                           null,                  '[Testflight URL for iOS App]'],
-    ['Android App Account',                          null,                  '[Developer account name]'],
-    ['Android S3 link',                              null,                  '[S3 Link for the Android App]'],
-    ['Android internal testing link',                null,                  '[Internal test Link for the Android App]'],
-    ['Launch URL',                                   null,                  '[live SFP URL]']
+    ['CMS Site',                                     null,                  '[provide CMS site for web spin up assets]', true],
+    ['Web URL',                                      'webUrl',              '[Enter URL]', true],
+    ['Slug',                                         'slug',                '[Enter Slug]', true],
+    ['iOS App Account',                              null,                  '[Developer account name]', true],
+    ['iOS Testflight URL',                           null,                  '[Testflight URL for iOS App]', true],
+    ['Android App Account',                          null,                  '[Developer account name]', true],
+    ['Android S3 link',                              null,                  '[S3 Link for the Android App]', true],
+    ['Android internal testing link',                null,                  '[Internal test Link for the Android App]', true],
+    ['Launch URL',                                   null,                  '[live SFP URL]', true]
   ] }
 };
 var TAB = 'story';
@@ -615,17 +644,20 @@ function outValue(k) {
 function rows(t) {
   return TEMPLATES[t || TAB].rows.map(function (r) {
     var val = r[1] ? outValue(r[1]) : '';
-    return { label: r[0], out: val || r[2], filled: !!val, placeholder: r[2] };
+    return { label: r[0], out: val || r[2], filled: !!val, placeholder: r[2], colonOut: !!r[3] };
   });
+}
+function boldLabel(r) {
+  return r.colonOut ? '<strong>' + esc(r.label) + '</strong>:' : '<strong>' + esc(r.label) + ':</strong>';
 }
 function toHtml() {
   return '<ul>' + rows().map(function (r) {
     var val = r.filled && isUrl(r.out) ? '<a href="' + esc(r.out) + '">' + esc(r.out) + '</a>' : esc(r.out);
-    return '<li><strong>' + esc(r.label) + ':</strong>' + (r.out ? ' ' + val : '') + '</li>';
+    return '<li>' + boldLabel(r) + (r.out ? ' ' + val : '') + '</li>';
   }).join('') + '</ul>';
 }
 function toText() {
-  return rows().map(function (r) { return '* *' + r.label + ':*' + (r.out ? ' ' + r.out : ''); }).join('\n');
+  return rows().map(function (r) { return '* *' + r.label + (r.colonOut ? '*:' : ':*') + (r.out ? ' ' + r.out : ''); }).join('\n');
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -672,7 +704,7 @@ function update() {
     if (r.filled) val = isUrl(r.out) ? '<a href="' + esc(r.out) + '" target="_blank" rel="noopener">' + esc(r.out) + '</a>' : esc(r.out);
     else if (r.placeholder) val = '<span class="ph">' + esc(r.placeholder) + '</span>';
     else val = '<span class="blank">(left blank)</span>';
-    return '<li><strong>' + esc(r.label) + ':</strong> ' + val + '</li>';
+    return '<li>' + boldLabel(r) + ' ' + val + '</li>';
   }).join('') + '</ul>';
 
   var empty = list.filter(function (r) { return !r.filled; }).length;
@@ -731,13 +763,105 @@ function parseText(text) {
     var d = text.match(/https?:\/\/dashboard\.instacart\.com\/partners\/\d+\/warehouses\/\d+\/storefront-onboarding\/sites\/\d+\/web/);
     if (d && applyDashboard(d[0], filled)) { dashEdited = false; filled.dashboardUrl = true; }
   }
-  var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.com\/?/i);
+  var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.[a-z.]+\/?/i);
   if (wl && !filled.webUrl) { setField('webUrl', wl[0].replace(/\/+$/, '')); filled.webUrl = true; }
 
   var n = Object.keys(filled).length, h = $('quick-hint');
   if (n) { h.textContent = 'Filled ' + n + ' of ' + FIELDS.length + ' fields from the pasted text'; h.className = 'hint ok'; }
   else { h.textContent = 'Nothing recognised. Paste lines like “Label: value”.'; h.className = 'hint warn'; }
   update();
+}
+
+/* ═════════════════════════════════════════════════════════
+   CSV UPLOAD → FIELDS
+   Reads a wide CSV (header row + data row, e.g. Blazer's download)
+   or a two-column field,value CSV.
+   ═════════════════════════════════════════════════════════ */
+var COLUMN_MAP = {
+  'store config id': 'whitelabelId', 'store configuration id': 'whitelabelId', 'whitelabel id': 'whitelabelId', 'site id': 'whitelabelId',
+  'web url': 'webUrl', 'whitelabel url': 'webUrl', 'domain name': 'webUrl',
+  'slug': 'slug',
+  'banner name': 'bannerName', 'partner name': 'partnerName', 'retailer name': 'retailerName',
+  'partner id': 'partnerId',
+  'warehouse id': 'warehouseId', 'retailer id': 'warehouseId', 'warehouse': 'warehouseId', 'whitelisted warehouse ids': 'warehouseId',
+  'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
+  'assets url': 'assetsUrl', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl'
+};
+function colKey(name) {
+  var n = String(name).replace(/^\uFEFF/, '').toLowerCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return COLUMN_MAP[n] || LABEL_MAP[n] || null;
+}
+function parseCsv(text) {
+  var rows = [], row = [], cell = '', q = false, i, c;
+  text = text.replace(/^\uFEFF/, '');
+  for (i = 0; i < text.length; i++) {
+    c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ''; }); });
+}
+function cleanValue(key, val) {
+  val = String(val).trim();
+  if (!val || val === '""' || /^null$/i.test(val) || /^\[.*\]$/.test(val) && !/^\[[\d,\s]*\]$/.test(val)) return '';
+  if (key === 'warehouseId' && /^\[.*\]$/.test(val)) {
+    var ids = val.slice(1, -1).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    return ids.length === 1 ? ids[0] : '';
+  }
+  if (key === 'webUrl') { if (!/^https?:\/\//i.test(val)) val = 'https://' + val; val = val.replace(/\/+$/, ''); }
+  if (key === 'launchDate') val = toIsoDate(val.slice(0, 10)) || toIsoDate(val);
+  return val;
+}
+function applyCsv(text, fileName) {
+  var rows = parseCsv(text), pairs = [], note = '', h = $('csv-hint');
+  if (rows.length < 2) { h.textContent = 'This file has no data rows.'; h.className = 'hint warn'; return; }
+  var head = rows[0].map(function (x) { return x.trim().toLowerCase(); });
+  if (head.length === 2 && head[0] === 'field' && head[1] === 'value') {
+    rows.slice(1).forEach(function (r) { pairs.push([r[0], r[1] || '']); });
+  } else {
+    rows[0].forEach(function (name, i) { pairs.push([name, rows[1][i] || '']); });
+    if (rows.length > 2) note = ' The file has ' + (rows.length - 1) + ' data rows, so only the first was used.';
+  }
+
+  var filled = [], skipped = [], hasDash = false;
+  pairs.forEach(function (p) {
+    var key = colKey(p[0]);
+    if (!key) { if (p[1].trim()) skipped.push(p[0].trim()); return; }
+    var val = cleanValue(key, p[1]);
+    if (!val) return;
+    if (key === 'dashboardUrl') { hasDash = true; applyDashboard(val, {}); }
+    setField(key, val);
+    if (filled.indexOf(BY_KEY[key][1]) < 0) filled.push(BY_KEY[key][1]);
+  });
+  if (hasDash) dashEdited = S.dashboardUrl.trim() !== builtDashboard();
+  else dashEdited = false;   // let the tool build the Dashboard URL from the IDs
+
+  if (filled.length) {
+    h.textContent = 'Filled ' + filled.length + ' field' + (filled.length > 1 ? 's' : '') + ' from ' + fileName + ': ' + filled.join(', ') + '.' +
+      (skipped.length ? (skipped.length > 4 ? ' ' + skipped.length + ' other columns were not used.' : ' Not used: ' + skipped.join(', ') + '.') : '') + note;
+    h.className = 'hint ok';
+    toast('Filled ' + filled.length + ' fields from CSV');
+  } else {
+    h.textContent = 'No matching columns in ' + fileName + '. Expected columns like store_config_id, slug or partner_id.';
+    h.className = 'hint warn';
+  }
+  update();
+}
+function readCsvFile(file) {
+  if (!file) return;
+  if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') { $('csv-hint').textContent = 'Please choose a .csv file.'; $('csv-hint').className = 'hint warn'; return; }
+  var r = new FileReader();
+  r.onload = function () { $('drop-sub').textContent = file.name; applyCsv(String(r.result), file.name); };
+  r.onerror = function () { $('csv-hint').textContent = 'Could not read that file.'; $('csv-hint').className = 'hint warn'; };
+  r.readAsText(file);
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -827,6 +951,16 @@ function countCopy() {
     q._t = setTimeout(function () { if (q.value.trim()) parseText(q.value); else { $('quick-hint').textContent = ''; } }, 400);
   });
 
+  var fileIn = $('csv-file'), drop = $('drop');
+  fileIn.addEventListener('change', function () { readCsvFile(fileIn.files[0]); fileIn.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) { readCsvFile(e.dataTransfer.files[0]); });
+
   $('copy-rich').onclick = function () {
     copyText(toText(), toHtml()).then(function () {
       flash($('copy-rich')); toast(TEMPLATES[TAB].label + ' fields copied. Paste into the Jira description'); countCopy();
@@ -839,7 +973,8 @@ function countCopy() {
   $('clear-form').onclick = function () {
     if (!confirm('Clear every field?')) return;
     FIELDS.forEach(function (f) { setField(f[0], ''); });
-    dashEdited = false; q.value = ''; $('quick-hint').textContent = ''; update(); toast('Cleared');
+    dashEdited = false; q.value = ''; $('quick-hint').textContent = ''; $('csv-hint').textContent = '';
+    $('drop-sub').textContent = 'Read in your browser. Nothing is uploaded anywhere.'; update(); toast('Cleared');
   };
   document.addEventListener('keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && document.activeElement !== q) { e.preventDefault(); $('copy-rich').click(); }
