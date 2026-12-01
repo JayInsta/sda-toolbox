@@ -424,7 +424,7 @@
   <div class="studio-toolbar-spacer"></div>
   <div class="live-badge idle" id="live-badge">
     <div class="live-dot"></div>
-    <span id="live-badge-text">0 of 13 filled</span>
+    <span id="live-badge-text">0 of 14 filled</span>
   </div>
 </header>
 
@@ -542,6 +542,7 @@ var FIELDS = [
   ['warehouseId',         'Retailer ID / Warehouse ID',                   'id',   '[Enter ID]'],
   ['assetsUrl',           'Assets URL Link',                              'url',  '[Enter URL]'],
   ['warehouseLocationId', 'Warehouse Location ID / Retailer Location ID', 'id',   '[Enter ID]'],
+  ['deliveryAddress',     'Delivery Address',                             'text', '[Enter Address]'],
   ['partnerId',           'Partner ID',                                   'id',   '[Enter ID]'],
   ['dashboardUrl',        'Dashboard URL',                                'url',  '[Enter URL]'],
   ['launchDate',          'Launch Date',                                  'date', '[Enter Date]'],
@@ -558,7 +559,8 @@ var LABEL_MAP = {
   'retailer id / warehouse id': 'warehouseId', 'warehouse id': 'warehouseId', 'retailer id': 'warehouseId',
   'assets url link': 'assetsUrl', 'assets url': 'assetsUrl',
   'warehouse location id / retailer location id': 'warehouseLocationId', 'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
-  'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl'
+  'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
+  'delivery address': 'deliveryAddress'
 };
 
 /* OUTPUT TEMPLATES — labels, order and placeholders exactly as in the tickets.
@@ -585,7 +587,7 @@ var TEMPLATES = {
     ['Retailer ID / Warehouse ID',                   'warehouseId',         '[Enter ID]'],
     ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
     ['Whitelabel URL',                               'webUrl',              '[Enter URL]'],
-    ['Delivery Address',                             null,                  '[Enter Address]'],
+    ['Delivery Address',                             'deliveryAddress',     '[Enter Address]'],
     ['Client Configurations',                        null,                  '[Enter URL]'],
     ['Assets URL',                                   'assetsUrl',           '']
   ] },
@@ -801,7 +803,8 @@ var COLUMN_MAP = {
   'partner id': 'partnerId',
   'warehouse id': 'warehouseId', 'retailer id': 'warehouseId', 'warehouse': 'warehouseId', 'whitelisted warehouse ids': 'warehouseId',
   'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
-  'assets url': 'assetsUrl', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl'
+  'assets url': 'assetsUrl', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
+  'delivery address': 'deliveryAddress', 'address': 'deliveryAddress'
 };
 function colKey(name) {
   var n = String(name).replace(/^\uFEFF/, '').toLowerCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -836,6 +839,16 @@ function cleanValue(key, val) {
   if (key === 'launchDate') val = toIsoDate(val.slice(0, 10)) || toIsoDate(val);
   return val;
 }
+/* "177 Davie Street, Vancouver, BC, V6Z2Y1" from street, city, state and zip_code columns */
+function buildAddress(head, row) {
+  function col(names) {
+    for (var i = 0; i < names.length; i++) { var j = head.indexOf(names[i]); if (j >= 0 && (row[j] || '').trim()) return row[j].trim(); }
+    return '';
+  }
+  var street = col(['street', 'address_line_1', 'street_address']);
+  if (!street) return '';
+  return [street, col(['city']), col(['state', 'province']), col(['zip_code', 'zip', 'postal_code'])].filter(Boolean).join(', ');
+}
 function applyCsv(text, fileName) {
   var rows = parseCsv(text), pairs = [], note = '', h = $('csv-hint');
   if (rows.length < 2) { h.textContent = 'This file has no data rows.'; h.className = 'hint warn'; return; }
@@ -843,14 +856,22 @@ function applyCsv(text, fileName) {
   if (head.length === 2 && head[0] === 'field' && head[1] === 'value') {
     rows.slice(1).forEach(function (r) { pairs.push([r[0], r[1] || '']); });
   } else {
-    rows[0].forEach(function (name, i) { pairs.push([name, rows[1][i] || '']); });
-    if (rows.length > 2) note = ' The file has ' + (rows.length - 1) + ' data rows, so only the first was used.';
+    var data = rows.slice(1), pick = data[0], activeCol = head.indexOf('active');
+    if (activeCol >= 0) {
+      for (var i = 0; i < data.length; i++) { if (/^(true|t|yes|1)$/i.test((data[i][activeCol] || '').trim())) { pick = data[i]; break; } }
+    }
+    rows[0].forEach(function (name, i) { pairs.push([name, pick[i] || '']); });
+    // The warehouse-locations query names the location ID just "id", next to location_link
+    if (head.indexOf('location_link') >= 0 && head.indexOf('id') >= 0) pairs.push(['warehouse location id', pick[head.indexOf('id')] || '']);
+    var addr = buildAddress(head, pick);
+    if (addr && !head.some(function (x) { return colKey(x) === 'deliveryAddress'; })) pairs.push(['delivery address', addr]);
+    if (data.length > 1) note = ' The file has ' + data.length + ' data rows, so the ' + (pick === data[0] ? 'first' : 'first active') + ' one was used.';
   }
 
   var filled = [], skipped = [], hasDash = false, got = {};
   pairs.forEach(function (p) {
     var key = colKey(p[0]);
-    if (!key) { if (p[1].trim()) skipped.push(p[0].trim()); return; }
+    if (!key) { if (p[1].trim() && !/^(id|location_link)$/i.test(p[0].trim())) skipped.push(p[0].trim()); return; }
     var val = cleanValue(key, p[1]);
     if (!val) return;
     if (key === 'dashboardUrl') { hasDash = true; applyDashboard(val, {}); }
