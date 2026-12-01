@@ -424,7 +424,7 @@
   <div class="studio-toolbar-spacer"></div>
   <div class="live-badge idle" id="live-badge">
     <div class="live-dot"></div>
-    <span id="live-badge-text">0 of 14 filled</span>
+    <span id="live-badge-text">0 of 15 filled</span>
   </div>
 </header>
 
@@ -545,6 +545,7 @@ var FIELDS = [
   ['deliveryAddress',     'Delivery Address',                             'text', '[Enter Address]'],
   ['partnerId',           'Partner ID',                                   'id',   '[Enter ID]'],
   ['dashboardUrl',        'Dashboard URL',                                'url',  '[Enter URL]'],
+  ['clientConfigUrl',     'Client Configurations URL',                    'url',  '[Enter URL]'],
   ['launchDate',          'Launch Date',                                  'date', '[Enter Date]'],
   ['scopeDocUrl',         'Scope Doc URL',                                'url',  '']
 ];
@@ -560,7 +561,8 @@ var LABEL_MAP = {
   'assets url link': 'assetsUrl', 'assets url': 'assetsUrl',
   'warehouse location id / retailer location id': 'warehouseLocationId', 'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
   'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
-  'delivery address': 'deliveryAddress'
+  'delivery address': 'deliveryAddress',
+  'client configurations': 'clientConfigUrl', 'client configurations url': 'clientConfigUrl', 'client configuration url': 'clientConfigUrl'
 };
 
 /* OUTPUT TEMPLATES — labels, order and placeholders exactly as in the tickets.
@@ -588,7 +590,7 @@ var TEMPLATES = {
     ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
     ['Whitelabel URL',                               'webUrl',              '[Enter URL]'],
     ['Delivery Address',                             'deliveryAddress',     '[Enter Address]'],
-    ['Client Configurations',                        null,                  '[Enter URL]'],
+    ['Client Configurations',                        'clientConfigUrl',     '[Enter URL]'],
     ['Assets URL',                                   'assetsUrl',           '']
   ] },
   epic: { label: 'Epic', rows: [
@@ -637,6 +639,7 @@ function builtDashboard() {
 }
 function outValue(k) {
   if (k === 'webUrl') return v(k).replace(/\/+$/, '');
+  if (k === 'clientConfigUrl' && /^\d+$/.test(v(k))) return clientConfigLink(v(k));
   if (k === 'launchDate') return fmtDate(v(k));
   return v(k);
 }
@@ -685,6 +688,10 @@ function validate(k) {
   if (k === 'dashboardUrl') {
     msg = dashEdited ? (val ? 'Entered by hand. Clear it to build it from the IDs again.' : '') : 'Built from Partner ID, Retailer ID and Whitelabel ID';
   }
+  if (k === 'clientConfigUrl' && /^\d+$/.test(val)) {
+    var hh = $('h-' + k); hh.textContent = 'Copies as ' + clientConfigLink(val); hh.className = 'hint ok'; return;
+  }
+  if (k === 'clientConfigUrl' && !val) msg = 'Paste the link or just the client config ID';
   if (val) {
     if (type === 'id' && !/^\d+$/.test(val)) { msg = 'Expected a number'; cls = 'hint warn'; }
     else if (type === 'url' && !isUrl(val)) { msg = 'Should start with https://'; cls = 'hint warn'; }
@@ -804,7 +811,9 @@ var COLUMN_MAP = {
   'warehouse id': 'warehouseId', 'retailer id': 'warehouseId', 'warehouse': 'warehouseId', 'whitelisted warehouse ids': 'warehouseId',
   'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
   'assets url': 'assetsUrl', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
-  'delivery address': 'deliveryAddress', 'address': 'deliveryAddress'
+  'delivery address': 'deliveryAddress', 'address': 'deliveryAddress',
+  'client configurations url': 'clientConfigUrl', 'client config url': 'clientConfigUrl', 'client configurations': 'clientConfigUrl',
+  'client config id': 'clientConfigUrl', 'client configuration id': 'clientConfigUrl', 'client id': 'clientConfigUrl'
 };
 function colKey(name) {
   var n = String(name).replace(/^\uFEFF/, '').toLowerCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -828,8 +837,12 @@ function parseCsv(text) {
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ''; }); });
 }
+function clientConfigLink(id) {
+  return 'https://admin.instacart.com/admin/partners/client_configurations/' + id + '/edit';
+}
 function cleanValue(key, val) {
   val = String(val).trim();
+  if (key === 'clientConfigUrl' && /^\d+$/.test(val)) return clientConfigLink(val);
   if (!val || val === '""' || /^null$/i.test(val) || /^\[.*\]$/.test(val) && !/^\[[\d,\s]*\]$/.test(val)) return '';
   if (key === 'warehouseId' && /^\[.*\]$/.test(val)) {
     var ids = val.slice(1, -1).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
