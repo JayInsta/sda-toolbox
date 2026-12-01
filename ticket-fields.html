@@ -432,25 +432,14 @@
 
   <div class="intro-card">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <div>Fill in the fields, upload a Blazer CSV, or paste existing text to fill them automatically. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
+    <div>Upload a Blazer CSV to fill the fields automatically, then type anything still missing. You can also paste existing text at the bottom. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
   </div>
 
   <div class="layout">
     <section class="form-col" aria-label="Onboarding fields">
       <div class="step">
         <div class="step-header">
-          <div class="step-num" id="fields-num">01</div>
-          <div>
-            <div class="step-title">Initial onboarding fields</div>
-            <div class="step-sub" id="fields-sub">These fields fill the Story, QA and Epic lists</div>
-          </div>
-        </div>
-        <div id="fields"></div>
-      </div>
-
-      <div class="step">
-        <div class="step-header">
-          <div class="step-num">02</div>
+          <div class="step-num">01</div>
           <div>
             <div class="step-title">Upload CSV <span class="opt-tag">optional</span></div>
             <div class="step-sub">Upload the Blazer CSV download. Columns like store_config_id, slug and partner_id fill the matching fields.</div>
@@ -469,10 +458,21 @@
 
       <div class="step">
         <div class="step-header">
+          <div class="step-num" id="fields-num">02</div>
+          <div>
+            <div class="step-title">Initial onboarding fields</div>
+            <div class="step-sub" id="fields-sub">These fields fill the Story, QA and Epic lists</div>
+          </div>
+        </div>
+        <div id="fields"></div>
+      </div>
+
+      <div class="step">
+        <div class="step-header">
           <div class="step-num">03</div>
           <div>
             <div class="step-title">Paste text <span class="opt-tag">optional</span></div>
-            <div class="step-sub">Paste a field list like the one in a Jira ticket. The fields above fill in automatically.</div>
+            <div class="step-sub">Paste a field list like the one in a Jira ticket. The fields fill in automatically.</div>
           </div>
         </div>
         <div class="field">
@@ -703,6 +703,8 @@ function syncRetailer() {
 }
 // After a paste or CSV upload: mirror Partner Name unless a different Retailer Name came in
 function settleRetailer(filled) {
+  // The names are the same, so a Retailer Name on its own also fills Partner Name
+  if (filled.retailerName && !v('partnerName')) setField('partnerName', S.retailerName);
   if (filled.retailerName) retailerEdited = v('retailerName') !== v('partnerName');
   else if (filled.partnerName) retailerEdited = false;
 }
@@ -950,7 +952,7 @@ function countCopy() {
     var k = f[0], el = $('f-' + k);
     var h = function () {
       S[k] = el.value;
-      if (k === 'retailerName') retailerEdited = !!el.value.trim();
+      if (k === 'retailerName') retailerEdited = !!el.value.trim() && el.value.trim() !== v('partnerName');
       if (k === 'dashboardUrl') {
         var val = el.value.trim();
         dashEdited = !!val;
