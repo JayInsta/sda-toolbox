@@ -397,17 +397,22 @@
     .jira-list strong { color: var(--text-1); font-weight: 700; }
     .jira-list a { color: var(--info-text); }
     .jira-list .blank { color: var(--text-mute); font-style: italic; font-size: 11.5px; }
+    .lookup-row { display: flex; gap: 8px; }
+    .lookup-row input { flex: 1; min-width: 0; }
+    .btn-lookup {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--accent-bd); background: var(--accent-bg); color: var(--accent);
+      font-size: 12px; font-weight: 600; font-family: var(--mono); white-space: nowrap; transition: all 0.12s;
+    }
+    .btn-lookup:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 12px rgba(212,255,58,0.15); }
+    .btn-lookup:disabled { opacity: 0.4; cursor: not-allowed; }
+    .blazer-setup { margin-top: 10px; padding: 12px; border: 1px dashed var(--accent-bd); border-radius: 10px; background: var(--bg-sub); }
+    .blazer-setup label { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; font-family: var(--mono); }
+    .blazer-setup code { color: var(--accent); font-size: 11px; }
+    .link-btn { color: var(--text-4); font-size: 11px; font-family: var(--mono); text-decoration: underline; text-underline-offset: 2px; margin-left: 6px; }
+    .link-btn:hover { color: var(--accent); }
     textarea.quick { min-height: 74px; font-family: var(--mono); font-size: 12px; }
     .derived { margin-top: 12px; }
-    .drop {
-      display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px dashed var(--border-hov);
-      border-radius: 10px; background: var(--bg-input); cursor: pointer; transition: all 0.12s;
-    }
-    .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-bg); }
-    .drop svg { color: var(--accent); flex-shrink: 0; }
-    .drop-main { font-size: 13px; font-weight: 600; color: var(--text-1); }
-    .drop-sub { font-size: 11.5px; color: var(--text-4); font-family: var(--mono); margin-top: 2px; }
-    .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .derived code { color: var(--accent); word-break: break-all; }
   </style>
 </head>
@@ -424,7 +429,7 @@
   <div class="studio-toolbar-spacer"></div>
   <div class="live-badge idle" id="live-badge">
     <div class="live-dot"></div>
-    <span id="live-badge-text">0 of 15 filled</span>
+    <span id="live-badge-text">0 of 10 filled</span>
   </div>
 </header>
 
@@ -432,36 +437,17 @@
 
   <div class="intro-card">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <div>Upload a Blazer CSV to fill the fields automatically, then type anything still missing. You can also paste existing text at the bottom. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh.</div>
+    <div>Fill in the fields, or paste existing text at the bottom to fill them automatically. Then copy the list for the <strong>Story</strong>, <strong>QA</strong> or <strong>Epic</strong> ticket into its Jira description. Empty fields keep their <strong>[Enter …]</strong> placeholder. Nothing you type is saved or sent anywhere, and the form clears on refresh. Only the Blazer link, once you set it up, is remembered in your browser.</div>
   </div>
 
   <div class="layout">
     <section class="form-col" aria-label="Onboarding fields">
       <div class="step">
         <div class="step-header">
-          <div class="step-num">01</div>
-          <div>
-            <div class="step-title">Upload CSV <span class="opt-tag">optional</span></div>
-            <div class="step-sub">Upload the Blazer CSV download. Columns like store_config_id, slug and partner_id fill the matching fields.</div>
-          </div>
-        </div>
-        <label class="drop" id="drop" for="csv-file">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <div>
-            <div class="drop-main">Choose a CSV file or drop it here</div>
-            <div class="drop-sub" id="drop-sub">Read in your browser. Nothing is uploaded anywhere.</div>
-          </div>
-          <input type="file" id="csv-file" accept=".csv,text/csv">
-        </label>
-        <div class="hint" id="csv-hint"></div>
-      </div>
-
-      <div class="step">
-        <div class="step-header">
-          <div class="step-num" id="fields-num">02</div>
+          <div class="step-num" id="fields-num">01</div>
           <div>
             <div class="step-title">Initial onboarding fields</div>
-            <div class="step-sub" id="fields-sub">These fields fill the Story, QA and Epic lists</div>
+            <div class="step-sub">These 10 fields fill the Story, QA and Epic lists</div>
           </div>
         </div>
         <div id="fields"></div>
@@ -469,10 +455,10 @@
 
       <div class="step">
         <div class="step-header">
-          <div class="step-num">03</div>
+          <div class="step-num">02</div>
           <div>
             <div class="step-title">Paste text <span class="opt-tag">optional</span></div>
-            <div class="step-sub">Paste a field list like the one in a Jira ticket. The fields fill in automatically.</div>
+            <div class="step-sub">Paste a Jira field list or a Blazer result table (with its header row). The fields above fill in automatically.</div>
           </div>
         </div>
         <div class="field">
@@ -533,41 +519,71 @@
    [key, label, type, text used when empty]
    ═════════════════════════════════════════════════════════ */
 var FIELDS = [
-  ['retailerName',        'Retailer Name',                                'text', '[Enter Retailer Name]'],
-  ['bannerName',          'Banner Name',                                  'text', '[Enter Banner Name]'],
-  ['partnerName',         'Partner Name',                                 'text', '[Enter Partner Name]'],
   ['whitelabelId',        'Store Configuration ID / Whitelabel ID',       'id',   '[Enter ID]'],
   ['webUrl',              'Web URL',                                      'url',  '[Enter URL]'],
   ['slug',                'Slug Name (Store Configuration Slug)',         'slug', '[Enter Slug]'],
   ['warehouseId',         'Retailer ID / Warehouse ID',                   'id',   '[Enter ID]'],
   ['assetsUrl',           'Assets URL Link',                              'url',  '[Enter URL]'],
   ['warehouseLocationId', 'Warehouse Location ID / Retailer Location ID', 'id',   '[Enter ID]'],
-  ['deliveryAddress',     'Delivery Address',                             'text', '[Enter Address]'],
   ['partnerId',           'Partner ID',                                   'id',   '[Enter ID]'],
   ['dashboardUrl',        'Dashboard URL',                                'url',  '[Enter URL]'],
-  ['clientConfigUrl',     'Client Configurations URL',                    'url',  '[Enter URL]'],
   ['launchDate',          'Launch Date',                                  'date', '[Enter Date]'],
   ['scopeDocUrl',         'Scope Doc URL',                                'url',  '']
 ];
 var BY_KEY = {}; FIELDS.forEach(function (f) { BY_KEY[f[0]] = f; });
 
 /* Labels recognised in pasted text */
+/* ═════════════════════════════════════════════════════════
+   BLAZER LOOKUP — paste the saved query's link and its SCID
+   variable name here. Leave url empty to hide the button.
+   ═════════════════════════════════════════════════════════ */
+/* The Blazer query link is NOT stored in this file (the site is public).
+   Each person pastes it once; it is kept only in their own browser. */
+var BLAZER_KEY = 'sda-ticket-fields-blazer';
+var BLAZER = { url: '', param: '' };
+function loadBlazer() {
+  try { var b = JSON.parse(localStorage.getItem(BLAZER_KEY) || 'null'); if (b && b.url && b.param) BLAZER = b; } catch (e) {}
+}
+/* Accepts a full example link (…/queries/123-name?var=1926) and works out the
+   base link and the variable name from it */
+function parseBlazerLink(raw) {
+  raw = (raw || '').trim();
+  var m = raw.match(/^(https:\/\/[^\s?#]+\/queries\/[^\s?#]+)(?:\?([^#\s]*))?/i);
+  if (!m) return null;
+  var param = '';
+  (m[2] || '').split('&').forEach(function (pair) {
+    var kv = pair.split('='); if (!param && kv[0]) param = decodeURIComponent(kv[0]);
+  });
+  return param ? { url: m[1], param: param } : null;
+}
+function saveBlazer(b) {
+  BLAZER = b || { url: '', param: '' };
+  try { if (b) localStorage.setItem(BLAZER_KEY, JSON.stringify(b)); else localStorage.removeItem(BLAZER_KEY); } catch (e) {}
+}
+
+/* Column names recognised when a Blazer result table is pasted */
+var COLUMN_MAP = {
+  scid: 'whitelabelId', store_config_id: 'whitelabelId', store_configuration_id: 'whitelabelId', id: 'whitelabelId', whitelabel_id: 'whitelabelId', site_id: 'whitelabelId',
+  warehouse_id: 'warehouseId', retailer_id: 'warehouseId',
+  slug: 'slug', store_configuration_slug: 'slug', store_config_slug: 'slug', slug_name: 'slug',
+  partner_id: 'partnerId',
+  web_url: 'webUrl', whitelabel_url: 'webUrl', domain: 'webUrl', url: 'webUrl', host: 'webUrl', hostname: 'webUrl',
+  warehouse_location_id: 'warehouseLocationId', retailer_location_id: 'warehouseLocationId', location_id: 'warehouseLocationId',
+  assets_url: 'assetsUrl', launch_date: 'launchDate', scope_doc_url: 'scopeDocUrl', dashboard_url: 'dashboardUrl'
+};
+
 var LABEL_MAP = {
-  'retailer name': 'retailerName', 'banner name': 'bannerName', 'partner name': 'partnerName',
   'store configuration id / whitelabel id': 'whitelabelId', 'store configuration id': 'whitelabelId', 'whitelabel id': 'whitelabelId',
   'web url': 'webUrl', 'whitelabel url': 'webUrl',
   'slug name (store configuration slug)': 'slug', 'slug name': 'slug', 'slug': 'slug',
   'retailer id / warehouse id': 'warehouseId', 'warehouse id': 'warehouseId', 'retailer id': 'warehouseId',
   'assets url link': 'assetsUrl', 'assets url': 'assetsUrl',
   'warehouse location id / retailer location id': 'warehouseLocationId', 'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
-  'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
-  'delivery address': 'deliveryAddress',
-  'client configurations': 'clientConfigUrl', 'client configurations url': 'clientConfigUrl', 'client configuration url': 'clientConfigUrl'
+  'partner id': 'partnerId', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl'
 };
 
 /* OUTPUT TEMPLATES — labels, order and placeholders exactly as in the tickets.
-   [label, intake key (null = not collected, always copies its placeholder), text used when empty,
-    colon outside the bold (true = "**Label**: value", as in the Epic ticket from CMS Site down)] */
+   [label, intake key (null = not collected, always copies its placeholder), text used when empty] */
 var TEMPLATES = {
   story: { label: 'Story', rows: [
     ['Store Configuration ID / Whitelabel ID',       'whitelabelId',        '[Enter ID]'],
@@ -582,42 +598,41 @@ var TEMPLATES = {
     ['Scope Doc URL',                                'scopeDocUrl',         '']
   ] },
   qa: { label: 'QA', rows: [
-    ['Banner Name',                                  'bannerName',          '[Enter Banner Name]'],
-    ['Retailer Name',                                'retailerName',        '[Enter Retailer Name]'],
+    ['Banner Name',                                  null,                  '[Enter Banner Name]'],
+    ['Retailer Name',                                null,                  '[Enter Retailer Name]'],
     ['Slug Name (Store Configuration Slug)',         'slug',                '[Enter Slug]'],
     ['Store Configuration ID / Whitelabel ID',       'whitelabelId',        '[Enter ID]'],
     ['Retailer ID / Warehouse ID',                   'warehouseId',         '[Enter ID]'],
     ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
     ['Whitelabel URL',                               'webUrl',              '[Enter URL]'],
-    ['Delivery Address',                             'deliveryAddress',     '[Enter Address]'],
-    ['Client Configurations',                        'clientConfigUrl',     '[Enter URL]'],
+    ['Delivery Address',                             null,                  '[Enter Address]'],
+    ['Client Configurations',                        null,                  '[Enter URL]'],
     ['Assets URL',                                   'assetsUrl',           '']
   ] },
   epic: { label: 'Epic', rows: [
-    ['Retailer Name',                                'retailerName',        '[Enter Retailer Name]'],
-    ['Banner Name',                                  'bannerName',          '[Enter Banner Name]'],
+    ['Retailer Name',                                null,                  '[Enter Retailer Name]'],
+    ['Banner Name',                                  null,                  '[Enter Banner Name]'],
     ['Slack Channel',                                null,                  '[Enter Slack Channel]'],
-    ['Partner Name',                                 'partnerName',         '[Enter Partner Name]'],
+    ['Partner Name',                                 null,                  '[Enter Partner Name]'],
     ['Warehouse ID',                                 'warehouseId',         '[Enter ID]'],
     ['Dashboard URL',                                'dashboardUrl',        '[Enter URL]'],
     ['Launch Date',                                  'launchDate',          '[Enter Launch Date]'],
     ['Label',                                        null,                  '[Enter Label]'],
-    ['CMS Site',                                     null,                  '[provide CMS site for web spin up assets]', true],
-    ['Web URL',                                      'webUrl',              '[Enter URL]', true],
-    ['Slug',                                         'slug',                '[Enter Slug]', true],
-    ['iOS App Account',                              null,                  '[Developer account name]', true],
-    ['iOS Testflight URL',                           null,                  '[Testflight URL for iOS App]', true],
-    ['Android App Account',                          null,                  '[Developer account name]', true],
-    ['Android S3 link',                              null,                  '[S3 Link for the Android App]', true],
-    ['Android internal testing link',                null,                  '[Internal test Link for the Android App]', true],
-    ['Launch URL',                                   null,                  '[live SFP URL]', true]
+    ['CMS Site',                                     null,                  '[provide CMS site for web spin up assets]'],
+    ['Web URL',                                      'webUrl',              '[Enter URL]'],
+    ['Slug',                                         'slug',                '[Enter Slug]'],
+    ['iOS App Account',                              null,                  '[Developer account name]'],
+    ['iOS Testflight URL',                           null,                  '[Testflight URL for iOS App]'],
+    ['Android App Account',                          null,                  '[Developer account name]'],
+    ['Android S3 link',                              null,                  '[S3 Link for the Android App]'],
+    ['Android internal testing link',                null,                  '[Internal test Link for the Android App]'],
+    ['Launch URL',                                   null,                  '[live SFP URL]']
   ] }
 };
 var TAB = 'story';
 
 var S = {}; FIELDS.forEach(function (f) { S[f[0]] = ''; });
 var dashEdited = false;   // true once the Dashboard URL is typed or pasted by hand
-var retailerEdited = false;   // true once Retailer Name is typed by hand or differs from Partner Name
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -639,7 +654,6 @@ function builtDashboard() {
 }
 function outValue(k) {
   if (k === 'webUrl') return v(k).replace(/\/+$/, '');
-  if (k === 'clientConfigUrl' && /^\d+$/.test(v(k))) return clientConfigLink(v(k));
   if (k === 'launchDate') return fmtDate(v(k));
   return v(k);
 }
@@ -650,20 +664,17 @@ function outValue(k) {
 function rows(t) {
   return TEMPLATES[t || TAB].rows.map(function (r) {
     var val = r[1] ? outValue(r[1]) : '';
-    return { label: r[0], out: val || r[2], filled: !!val, placeholder: r[2], colonOut: !!r[3] };
+    return { label: r[0], out: val || r[2], filled: !!val, placeholder: r[2] };
   });
-}
-function boldLabel(r) {
-  return r.colonOut ? '<strong>' + esc(r.label) + '</strong>:' : '<strong>' + esc(r.label) + ':</strong>';
 }
 function toHtml() {
   return '<ul>' + rows().map(function (r) {
     var val = r.filled && isUrl(r.out) ? '<a href="' + esc(r.out) + '">' + esc(r.out) + '</a>' : esc(r.out);
-    return '<li>' + boldLabel(r) + (r.out ? ' ' + val : '') + '</li>';
+    return '<li><strong>' + esc(r.label) + ':</strong>' + (r.out ? ' ' + val : '') + '</li>';
   }).join('') + '</ul>';
 }
 function toText() {
-  return rows().map(function (r) { return '* *' + r.label + (r.colonOut ? '*:' : ':*') + (r.out ? ' ' + r.out : ''); }).join('\n');
+  return rows().map(function (r) { return '* *' + r.label + ':*' + (r.out ? ' ' + r.out : ''); }).join('\n');
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -675,23 +686,26 @@ function renderFields() {
     var input = type === 'date'
       ? '<input type="date" id="f-' + k + '">'
       : '<input type="' + (type === 'url' ? 'url' : 'text') + '" id="f-' + k + '" autocomplete="off" spellcheck="false"' + (type === 'id' ? ' inputmode="numeric"' : '') + '>';
-    return '<div class="field"><label for="f-' + k + '">' + esc(f[1]) + '</label>' + input + '<div class="hint" id="h-' + k + '"></div></div>';
+    var extra = '';
+    if (k === 'whitelabelId') {
+      input = '<div class="lookup-row">' + input + '<button type="button" class="btn-lookup" id="blazer-btn" title="Open the Blazer query for this SCID">' +
+        '<span id="blazer-btn-lbl">Look up in Blazer ↗</span></button></div>';
+      extra = '<div class="blazer-setup hidden" id="blazer-setup">' +
+        '<label for="blazer-link">Blazer query link</label>' +
+        '<div class="lookup-row"><input type="url" id="blazer-link" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="btn-lookup" id="blazer-save">Save</button></div>' +
+        '<div class="hint" id="blazer-setup-hint">Paste the store info query link from the team Slack channel, including its <code>?…=</code> part. It’s saved only in this browser, never in this page.</div>' +
+        '</div>';
+    }
+    return '<div class="field"><label for="f-' + k + '">' + esc(f[1]) + '</label>' + input + '<div class="hint" id="h-' + k + '"></div>' + extra + '</div>';
   }).join('');
-  $('fields-sub').textContent = 'These ' + FIELDS.length + ' fields fill the Story, QA and Epic lists';
 }
 
 function validate(k) {
   var type = BY_KEY[k][2], val = v(k), msg = '', cls = 'hint';
-  if (k === 'retailerName') {
-    msg = retailerEdited ? (val ? 'Entered by hand. Clear it to copy Partner Name again.' : '') : 'Same as Partner Name';
-  }
   if (k === 'dashboardUrl') {
     msg = dashEdited ? (val ? 'Entered by hand. Clear it to build it from the IDs again.' : '') : 'Built from Partner ID, Retailer ID and Whitelabel ID';
   }
-  if (k === 'clientConfigUrl' && /^\d+$/.test(val)) {
-    var hh = $('h-' + k); hh.textContent = 'Copies as ' + clientConfigLink(val); hh.className = 'hint ok'; return;
-  }
-  if (k === 'clientConfigUrl' && !val) msg = 'Paste the link or just the client config ID';
   if (val) {
     if (type === 'id' && !/^\d+$/.test(val)) { msg = 'Expected a number'; cls = 'hint warn'; }
     else if (type === 'url' && !isUrl(val)) { msg = 'Should start with https://'; cls = 'hint warn'; }
@@ -707,28 +721,46 @@ function setField(k, val) {
 function syncDashboard() {
   if (!dashEdited) setField('dashboardUrl', builtDashboard());
 }
-function syncRetailer() {
-  if (!retailerEdited) setField('retailerName', v('partnerName'));
+
+function openBlazerSetup(change) {
+  var box = $('blazer-setup'); box.classList.remove('hidden');
+  var h = $('blazer-setup-hint');
+  h.innerHTML = change
+    ? 'Paste a new link and save. Leave it empty and save to remove it from this browser.'
+    : 'Paste the store info query link from the team Slack channel, including its <code>?…=</code> part. It’s saved only in this browser, never in this page.';
+  h.className = 'hint';
+  $('blazer-link').focus();
 }
-// After a paste or CSV upload: mirror Partner Name unless a different Retailer Name came in
-function settleRetailer(filled) {
-  // The names are the same, so a Retailer Name on its own also fills Partner Name
-  if (filled.retailerName && !v('partnerName')) setField('partnerName', S.retailerName);
-  if (filled.retailerName) retailerEdited = v('retailerName') !== v('partnerName');
-  else if (filled.partnerName) retailerEdited = false;
+
+function blazerLink() {
+  var id = v('whitelabelId');
+  if (!BLAZER.url || !/^\d+$/.test(id)) return '';
+  return BLAZER.url + (BLAZER.url.indexOf('?') > -1 ? '&' : '?') + encodeURIComponent(BLAZER.param) + '=' + encodeURIComponent(id);
 }
 
 function update() {
   syncDashboard();
-  syncRetailer();
   FIELDS.forEach(function (f) { validate(f[0]); });
+  var bb = $('blazer-btn'), hw = $('h-whitelabelId');
+  if (!BLAZER.url) {
+    bb.disabled = false; $('blazer-btn-lbl').textContent = 'Set up Blazer ↗';
+    if (!hw.textContent) { hw.textContent = 'Set up the Blazer link once to look up stores by SCID'; hw.className = 'hint'; }
+  } else {
+    bb.disabled = !blazerLink(); $('blazer-btn-lbl').textContent = 'Look up in Blazer ↗';
+    if (!hw.textContent) {
+      hw.innerHTML = 'Enter the SCID, look it up, then paste the result table in Paste text' +
+        '<button type="button" class="link-btn" id="blazer-change">change Blazer link</button>';
+      hw.className = 'hint';
+      $('blazer-change').onclick = function () { openBlazerSetup(true); };
+    }
+  }
   var list = rows();
   $('preview').innerHTML = '<ul class="jira-list">' + list.map(function (r) {
     var val;
     if (r.filled) val = isUrl(r.out) ? '<a href="' + esc(r.out) + '" target="_blank" rel="noopener">' + esc(r.out) + '</a>' : esc(r.out);
     else if (r.placeholder) val = '<span class="ph">' + esc(r.placeholder) + '</span>';
     else val = '<span class="blank">(left blank)</span>';
-    return '<li>' + boldLabel(r) + ' ' + val + '</li>';
+    return '<li><strong>' + esc(r.label) + ':</strong> ' + val + '</li>';
   }).join('') + '</ul>';
 
   var empty = list.filter(function (r) { return !r.filled; }).length;
@@ -764,8 +796,47 @@ function applyDashboard(url, filled) {
   filled.partnerId = filled.warehouseId = filled.whitelabelId = true;
   return true;
 }
+function normCol(h) { return h.toLowerCase().replace(/^"|"$/g, '').trim().replace(/[\s.\-\/]+/g, '_'); }
+function cleanCell(key, val) {
+  val = String(val || '').replace(/^"|"$/g, '').trim();
+  if (!val || /^(null|none|—|-)$/i.test(val)) return '';
+  var type = BY_KEY[key][2];
+  if (type === 'id') val = val.replace(/,/g, '');
+  if (key === 'webUrl') { if (!/^https?:\/\//i.test(val) && /\./.test(val)) val = 'https://' + val; val = val.replace(/\/+$/, ''); }
+  if (key === 'launchDate') val = toIsoDate(val.slice(0, 10)) || toIsoDate(val);
+  return val;
+}
+/* A result table copied from Blazer: header row of column names, then a data row
+   (tab-separated when copied from the page, comma-separated when it’s a CSV) */
+function parseTable(text, filled) {
+  var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+  if (lines.length < 2) return false;
+  var sep = lines[0].indexOf('\t') > -1 ? '\t' : (lines[0].indexOf(',') > -1 ? ',' : null);
+  if (!sep) return false;
+  var head = lines[0].split(sep).map(normCol);
+  var keys = head.map(function (h) { return COLUMN_MAP[h] || null; });
+  if (!keys.some(Boolean)) return false;
+  // first data row that has a value in a recognised column
+  var row = null;
+  for (var i = 1; i < lines.length && !row; i++) {
+    var cells = lines[i].split(sep);
+    if (keys.some(function (k, j) { return k && cleanCell(k, cells[j]); })) row = cells;
+  }
+  if (!row) return false;
+  keys.forEach(function (k, j) {
+    if (!k) return;
+    var val = cleanCell(k, row[j]);
+    if (!val) return;
+    if (k === 'dashboardUrl') { applyDashboard(val, filled); dashEdited = val !== builtDashboard(); }
+    setField(k, val); filled[k] = true;
+  });
+  return true;
+}
+
 function parseText(text) {
   var filled = {};
+  var isTable = parseTable(text, filled);
+  if (!isTable) {
   text.split(/\r?\n/).forEach(function (line) {
     line = line.replace(/^\s*(?:[*\-•·]|\d+\.)\s+/, '').trim();
     line = line.replace(/^\*{1,2}([^*]+?)\*{1,2}\s*(:?)/, '$1$2 ').replace(/^([^:]+)::/, '$1:');
@@ -782,138 +853,19 @@ function parseText(text) {
     }
     setField(key, val); filled[key] = true;
   });
+  }
   // A bare Dashboard URL or whitelabel URL anywhere in the text
   if (!filled.dashboardUrl) {
     var d = text.match(/https?:\/\/dashboard\.instacart\.com\/partners\/\d+\/warehouses\/\d+\/storefront-onboarding\/sites\/\d+\/web/);
     if (d && applyDashboard(d[0], filled)) { dashEdited = false; filled.dashboardUrl = true; }
   }
-  var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.[a-z.]+\/?/i);
+  var wl = text.match(/https?:\/\/[a-z0-9.-]+-whitelabel\.instacart\.com\/?/i);
   if (wl && !filled.webUrl) { setField('webUrl', wl[0].replace(/\/+$/, '')); filled.webUrl = true; }
 
-  settleRetailer(filled);
   var n = Object.keys(filled).length, h = $('quick-hint');
-  if (n) { h.textContent = 'Filled ' + n + ' of ' + FIELDS.length + ' fields from the pasted text'; h.className = 'hint ok'; }
-  else { h.textContent = 'Nothing recognised. Paste lines like “Label: value”.'; h.className = 'hint warn'; }
+  if (n) { h.textContent = 'Filled ' + n + ' of 10 fields from the pasted ' + (isTable ? 'Blazer table' : 'text'); h.className = 'hint ok'; }
+  else { h.textContent = 'Nothing recognised. Paste lines like “Label: value” or a Blazer result table with its header row.'; h.className = 'hint warn'; }
   update();
-}
-
-/* ═════════════════════════════════════════════════════════
-   CSV UPLOAD → FIELDS
-   Reads a wide CSV (header row + data row, e.g. Blazer's download)
-   or a two-column field,value CSV.
-   ═════════════════════════════════════════════════════════ */
-var COLUMN_MAP = {
-  'store config id': 'whitelabelId', 'store configuration id': 'whitelabelId', 'whitelabel id': 'whitelabelId', 'site id': 'whitelabelId',
-  'web url': 'webUrl', 'whitelabel url': 'webUrl', 'domain name': 'webUrl',
-  'slug': 'slug',
-  'banner name': 'bannerName', 'partner name': 'partnerName', 'retailer name': 'retailerName',
-  'partner id': 'partnerId',
-  'warehouse id': 'warehouseId', 'retailer id': 'warehouseId', 'warehouse': 'warehouseId', 'whitelisted warehouse ids': 'warehouseId',
-  'warehouse location id': 'warehouseLocationId', 'retailer location id': 'warehouseLocationId',
-  'assets url': 'assetsUrl', 'dashboard url': 'dashboardUrl', 'launch date': 'launchDate', 'scope doc url': 'scopeDocUrl',
-  'delivery address': 'deliveryAddress', 'address': 'deliveryAddress',
-  'client configurations url': 'clientConfigUrl', 'client config url': 'clientConfigUrl', 'client configurations': 'clientConfigUrl',
-  'client config id': 'clientConfigUrl', 'client configuration id': 'clientConfigUrl', 'client id': 'clientConfigUrl'
-};
-function colKey(name) {
-  var n = String(name).replace(/^\uFEFF/, '').toLowerCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return COLUMN_MAP[n] || LABEL_MAP[n] || null;
-}
-function parseCsv(text) {
-  var rows = [], row = [], cell = '', q = false, i, c;
-  text = text.replace(/^\uFEFF/, '');
-  for (i = 0; i < text.length; i++) {
-    c = text[i];
-    if (q) {
-      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-      else cell += c;
-    } else if (c === '"') q = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(cell); rows.push(row); row = []; cell = '';
-    } else cell += c;
-  }
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ''; }); });
-}
-function clientConfigLink(id) {
-  return 'https://admin.instacart.com/admin/partners/client_configurations/' + id + '/edit';
-}
-function cleanValue(key, val) {
-  val = String(val).trim();
-  if (key === 'clientConfigUrl' && /^\d+$/.test(val)) return clientConfigLink(val);
-  if (!val || val === '""' || /^null$/i.test(val) || /^\[.*\]$/.test(val) && !/^\[[\d,\s]*\]$/.test(val)) return '';
-  if (key === 'warehouseId' && /^\[.*\]$/.test(val)) {
-    var ids = val.slice(1, -1).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-    return ids.length === 1 ? ids[0] : '';
-  }
-  if (key === 'webUrl') { if (!/^https?:\/\//i.test(val)) val = 'https://' + val; val = val.replace(/\/+$/, ''); }
-  if (key === 'launchDate') val = toIsoDate(val.slice(0, 10)) || toIsoDate(val);
-  return val;
-}
-/* "177 Davie Street, Vancouver, BC, V6Z2Y1" from street, city, state and zip_code columns */
-function buildAddress(head, row) {
-  function col(names) {
-    for (var i = 0; i < names.length; i++) { var j = head.indexOf(names[i]); if (j >= 0 && (row[j] || '').trim()) return row[j].trim(); }
-    return '';
-  }
-  var street = col(['street', 'address_line_1', 'street_address']);
-  if (!street) return '';
-  return [street, col(['city']), col(['state', 'province']), col(['zip_code', 'zip', 'postal_code'])].filter(Boolean).join(', ');
-}
-function applyCsv(text, fileName) {
-  var rows = parseCsv(text), pairs = [], note = '', h = $('csv-hint');
-  if (rows.length < 2) { h.textContent = 'This file has no data rows.'; h.className = 'hint warn'; return; }
-  var head = rows[0].map(function (x) { return x.trim().toLowerCase(); });
-  if (head.length === 2 && head[0] === 'field' && head[1] === 'value') {
-    rows.slice(1).forEach(function (r) { pairs.push([r[0], r[1] || '']); });
-  } else {
-    var data = rows.slice(1), pick = data[0], activeCol = head.indexOf('active');
-    if (activeCol >= 0) {
-      for (var i = 0; i < data.length; i++) { if (/^(true|t|yes|1)$/i.test((data[i][activeCol] || '').trim())) { pick = data[i]; break; } }
-    }
-    rows[0].forEach(function (name, i) { pairs.push([name, pick[i] || '']); });
-    // The warehouse-locations query names the location ID just "id", next to location_link
-    if (head.indexOf('location_link') >= 0 && head.indexOf('id') >= 0) pairs.push(['warehouse location id', pick[head.indexOf('id')] || '']);
-    var addr = buildAddress(head, pick);
-    if (addr && !head.some(function (x) { return colKey(x) === 'deliveryAddress'; })) pairs.push(['delivery address', addr]);
-    if (data.length > 1) note = ' The file has ' + data.length + ' data rows, so the ' + (pick === data[0] ? 'first' : 'first active') + ' one was used.';
-  }
-
-  var filled = [], skipped = [], hasDash = false, got = {};
-  pairs.forEach(function (p) {
-    var key = colKey(p[0]);
-    if (!key) { if (p[1].trim() && !/^(id|location_link)$/i.test(p[0].trim())) skipped.push(p[0].trim()); return; }
-    var val = cleanValue(key, p[1]);
-    if (!val) return;
-    if (key === 'dashboardUrl') { hasDash = true; applyDashboard(val, {}); }
-    setField(key, val); got[key] = true;
-    if (filled.indexOf(BY_KEY[key][1]) < 0) filled.push(BY_KEY[key][1]);
-  });
-  settleRetailer(got);
-  if (got.partnerName && !got.retailerName && filled.indexOf('Retailer Name') < 0) filled.push('Retailer Name (from Partner Name)');
-  if (hasDash) dashEdited = S.dashboardUrl.trim() !== builtDashboard();
-  else dashEdited = false;   // let the tool build the Dashboard URL from the IDs
-
-  if (filled.length) {
-    h.textContent = 'Filled ' + filled.length + ' field' + (filled.length > 1 ? 's' : '') + ' from ' + fileName + ': ' + filled.join(', ') + '.' +
-      (skipped.length ? (skipped.length > 4 ? ' ' + skipped.length + ' other columns were not used.' : ' Not used: ' + skipped.join(', ') + '.') : '') + note;
-    h.className = 'hint ok';
-    toast('Filled ' + filled.length + ' fields from CSV');
-  } else {
-    h.textContent = 'No matching columns in ' + fileName + '. Expected columns like store_config_id, slug or partner_id.';
-    h.className = 'hint warn';
-  }
-  update();
-}
-function readCsvFile(file) {
-  if (!file) return;
-  if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') { $('csv-hint').textContent = 'Please choose a .csv file.'; $('csv-hint').className = 'hint warn'; return; }
-  var r = new FileReader();
-  r.onload = function () { $('drop-sub').textContent = file.name; applyCsv(String(r.result), file.name); };
-  r.onerror = function () { $('csv-hint').textContent = 'Could not read that file.'; $('csv-hint').className = 'hint warn'; };
-  r.readAsText(file);
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -986,7 +938,6 @@ function countCopy() {
     var k = f[0], el = $('f-' + k);
     var h = function () {
       S[k] = el.value;
-      if (k === 'retailerName') retailerEdited = !!el.value.trim() && el.value.trim() !== v('partnerName');
       if (k === 'dashboardUrl') {
         var val = el.value.trim();
         dashEdited = !!val;
@@ -997,22 +948,29 @@ function countCopy() {
     el.addEventListener('input', h); el.addEventListener('change', h);
   });
 
+  loadBlazer();
+  $('blazer-btn').onclick = function () {
+    if (!BLAZER.url) { openBlazerSetup(); return; }
+    var link = blazerLink(); if (!link) return;
+    window.open(link, '_blank', 'noopener');
+    toast('Copy the result table in Blazer, then paste it in Paste text');
+    setTimeout(function () { $('quick').focus(); }, 300);
+  };
+  $('blazer-save').onclick = function () {
+    var raw = $('blazer-link').value, b = parseBlazerLink(raw), h = $('blazer-setup-hint');
+    if (!raw.trim()) { saveBlazer(null); $('blazer-setup').classList.add('hidden'); update(); toast('Blazer link removed from this browser'); return; }
+    if (!b) { h.textContent = 'That doesn’t look like a Blazer query link with a variable. Copy the full link including the ?…= part.'; h.className = 'hint err'; return; }
+    saveBlazer(b); $('blazer-setup').classList.add('hidden'); $('blazer-link').value = '';
+    update(); toast('Blazer link saved in this browser');
+  };
+  $('blazer-link').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('blazer-save').click(); } });
+
   var q = $('quick');
   q.addEventListener('paste', function () { setTimeout(function () { parseText(q.value); }, 0); });
   q.addEventListener('input', function () {
     clearTimeout(q._t);
     q._t = setTimeout(function () { if (q.value.trim()) parseText(q.value); else { $('quick-hint').textContent = ''; } }, 400);
   });
-
-  var fileIn = $('csv-file'), drop = $('drop');
-  fileIn.addEventListener('change', function () { readCsvFile(fileIn.files[0]); fileIn.value = ''; });
-  ['dragenter', 'dragover'].forEach(function (ev) {
-    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
-  });
-  ['dragleave', 'drop'].forEach(function (ev) {
-    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
-  });
-  drop.addEventListener('drop', function (e) { readCsvFile(e.dataTransfer.files[0]); });
 
   $('copy-rich').onclick = function () {
     copyText(toText(), toHtml()).then(function () {
@@ -1026,8 +984,7 @@ function countCopy() {
   $('clear-form').onclick = function () {
     if (!confirm('Clear every field?')) return;
     FIELDS.forEach(function (f) { setField(f[0], ''); });
-    dashEdited = false; retailerEdited = false; q.value = ''; $('quick-hint').textContent = ''; $('csv-hint').textContent = '';
-    $('drop-sub').textContent = 'Read in your browser. Nothing is uploaded anywhere.'; update(); toast('Cleared');
+    dashEdited = false; q.value = ''; $('quick-hint').textContent = ''; update(); toast('Cleared');
   };
   document.addEventListener('keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && document.activeElement !== q) { e.preventDefault(); $('copy-rich').click(); }
